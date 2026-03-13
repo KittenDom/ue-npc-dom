@@ -1,0 +1,29 @@
+﻿using UnrealBuildTool;
+
+public class Folks : ModuleRules
+{
+	public Folks(ReadOnlyTargetRules Target) : base(Target)
+	{
+		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
+
+		PublicDependencyModuleNames.AddRange(
+			new string[]
+			{
+				"Core",
+			}
+		);
+
+		PrivateDependencyModuleNames.AddRange(
+			new string[]
+			{
+				"AIModule",
+				"CoreUObject",
+				"DeveloperSettings",
+				"Engine",
+				"GameplayTags", 
+				"GameplayTasks",
+				"NavigationSystem",
+			}
+		);
+	}
+}
