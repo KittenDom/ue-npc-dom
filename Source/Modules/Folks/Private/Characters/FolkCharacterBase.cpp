@@ -16,8 +16,17 @@ AFolkCharacterBase::AFolkCharacterBase()
 #if WITH_EDITOR
 	GetCapsuleComponent()->SetHiddenInGame(false);
 #endif
-	
-	GetCharacterMovement()->MaxWalkSpeed = 350.f;
+
+	bUseControllerRotationYaw = false;
+	bUseControllerRotationRoll = false;
+	bUseControllerRotationPitch = false;
+
+	if (GetCharacterMovement())
+	{
+		GetCharacterMovement()->MaxWalkSpeed = 350.f;
+		GetCharacterMovement()->bOrientRotationToMovement = true;
+		GetCharacterMovement()->RotationRate = FRotator(0.0f, 360.0f, 0.0f);
+	}
 }
 
 void AFolkCharacterBase::GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const

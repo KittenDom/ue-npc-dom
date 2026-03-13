@@ -18,11 +18,16 @@ AFolkController::AFolkController()
 	PerceptionComponentInitialSetup();
 
 	moverComponent = CreateDefaultSubobject<UFolkMover>("FolkMoverComponent");
+	
 }
 
 void AFolkController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	AAIController::ClearFocus(EAIFocusPriority::Default);
+	AAIController::ClearFocus(EAIFocusPriority::Gameplay);
+	AAIController::ClearFocus(EAIFocusPriority::Move);
 }
 
 void AFolkController::EndPlay(const EEndPlayReason::Type endPlayReason)
