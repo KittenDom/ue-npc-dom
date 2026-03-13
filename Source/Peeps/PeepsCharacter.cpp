@@ -39,11 +39,22 @@ APeepsCharacter::APeepsCharacter()
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
 	CameraBoom->TargetArmLength = 400.0f;
-	CameraBoom->bUsePawnControlRotation = true;
+	CameraBoom->bUsePawnControlRotation = 1;
+	CameraBoom->bEnableCameraLag = 0;
+	CameraBoom->bEnableCameraRotationLag = 0;
+	
+	
+	CameraBoomSmooth = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoomSmooth"));
+	CameraBoomSmooth->SetupAttachment(CameraBoom);
+	CameraBoomSmooth->TargetArmLength = 0.f;
+	CameraBoomSmooth->bDoCollisionTest = 0;
+	CameraBoomSmooth->bEnableCameraLag = 1;
+	CameraBoomSmooth->bEnableCameraRotationLag = 1;
+	CameraBoomSmooth->CameraLagSpeed = 5.f;
 
 	// Create a follow camera
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
-	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
+	FollowCamera->SetupAttachment(CameraBoomSmooth, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
