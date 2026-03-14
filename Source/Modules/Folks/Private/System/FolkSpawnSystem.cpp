@@ -6,7 +6,7 @@
 #include "FolksSettings.h"
 #include "FolksUtil.h"
 #include "Characters/FolkCharacterBase.h"
-#include "Kismet/KismetMathLibrary.h"
+
 
 void UFolkSpawnSystem::OnWorldBeginPlay(UWorld& inWorld)
 {
@@ -21,17 +21,17 @@ void UFolkSpawnSystem::OnWorldBeginPlay(UWorld& inWorld)
 	{
 		FNavLocation navLocation;
 		const bool bResult = UFolksUtil::FindRandomNavigableLocationInRadius(&inWorld, FVector::ZeroVector, 2000.f, navLocation);
-		
+
 		if (!bResult || navLocation.Location == FVector::ZeroVector)
 		{
 			continue;
 		}
-		
+
 		FRotator randomRotationNoRoll;
 		randomRotationNoRoll.Yaw = FMath::FRand() * 360.f;
 		randomRotationNoRoll.Roll = 0.f;
 		randomRotationNoRoll.Pitch = 0.f;
-		
+
 		FActorSpawnParameters spawnParam;
 		spawnParam.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 

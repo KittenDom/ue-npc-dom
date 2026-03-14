@@ -16,6 +16,11 @@ public class PeepsTarget : TargetRules
 
 	private void RegisterModulesCreatedByRider()
 	{
-		ExtraModuleNames.AddRange(new string[] { "Folks" });
+		ExtraModuleNames.AddRange(new string[]
+		{
+			"Folks",
+			"GenericInteractivity",
+			"GenericInteractivityUI",
+		});
 	}
 }

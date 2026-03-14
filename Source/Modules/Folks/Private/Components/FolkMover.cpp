@@ -135,7 +135,10 @@ void UFolkMover::OnMoverComponentPulse()
 
 	const bool bSpeedFellBellowThreshold = UFolksUtil::IsMoving(aic->GetPawn(), GetDefault<UFolksSettings>()->SluggishSpeedThreshold);
 
-	UE_LOG(LogTemp, Warning, TEXT("bSpeedFellBellowThreshold: [%s] %s | moveID: %d | %hs"), bSpeedFellBellowThreshold ? TEXT("TRUE") : TEXT("FALSE"), *aic->GetPawn()->GetName(), moveID.GetID(), __FUNCTION__);
+	if (GetDefault<UFolksSettings>()->bIsDebugNavigation)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("bSpeedFellBellowThreshold: [%s] %s | moveID: %d | %hs"), bSpeedFellBellowThreshold ? TEXT("TRUE") : TEXT("FALSE"), *aic->GetPawn()->GetName(), moveID.GetID(), __FUNCTION__);
+	}
 
 	if (!bSpeedFellBellowThreshold)
 	{
@@ -155,11 +158,10 @@ void UFolkMover::OnMoverComponentPulse()
 			ECC_Visibility,
 			collisionParams);
 
-		UE_LOG(LogTemp, Warning, TEXT("Trace when bSpeedFellBellowThreshold: bHitResult: %s"), bHitResult ? TEXT("TRUE") : TEXT("FALSE"));
-
 #if WITH_EDITOR
 		if (GetDefault<UFolksSettings>()->bIsDebugNavigation)
 		{
+			UE_LOG(LogTemp, Warning, TEXT("Trace when bSpeedFellBellowThreshold: bHitResult: %s"), bHitResult ? TEXT("TRUE") : TEXT("FALSE"));
 			DrawDebugLine(GetWorld(), aic->GetPawn()->GetActorLocation(), moveLocation, FColor::Red, false, 5.f, 0, 3.f);
 		}
 #endif

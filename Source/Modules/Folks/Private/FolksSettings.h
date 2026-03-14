@@ -35,6 +35,9 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Folks - AI Navigation")
 	bool bIsDebugNavigation = false;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Folks - AI Navigation")
+	bool bIsRoutineCheckEnabled = false;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Folks - Mover Component")
 	float FindLocationRadius = 500.f;

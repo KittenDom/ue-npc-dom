@@ -20,9 +20,11 @@ public class Folks : ModuleRules
 				"CoreUObject",
 				"DeveloperSettings",
 				"Engine",
-				"GameplayTags", 
+				"GameplayTags",
 				"GameplayTasks",
 				"NavigationSystem",
+
+				"GenericInteractivity",
 			}
 		);
 	}

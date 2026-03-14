@@ -4,7 +4,6 @@
 #include "Controllers/FolkController.h"
 
 #include "FolksSettings.h"
-#include "FolksUtil.h"
 #include "Components/FolkMover.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Hearing.h"
@@ -18,7 +17,7 @@ AFolkController::AFolkController()
 	PerceptionComponentInitialSetup();
 
 	moverComponent = CreateDefaultSubobject<UFolkMover>("FolkMoverComponent");
-	
+
 }
 
 void AFolkController::BeginPlay()
@@ -52,23 +51,31 @@ void AFolkController::OnPossess(APawn* inPawn)
 
 	perceptionComp->Deactivate();
 
+	if (!GetWorld())
+	{
+		return;
+	}
+
 	GetWorld()->GetTimerManager().SetTimer(
 		onPossessTimerHandle,
 		FTimerDelegate::CreateUObject(this, &ThisClass::OnPossessedReinitialization),
 		GetDefault<UFolksSettings>()->OnPossessedPawnDelayTime,
 		false);
 
-	GetWorld()->GetTimerManager().SetTimer(
-		onCheckTimerHandle,
-		FTimerDelegate::CreateUObject(this, &AFolkController::OnRoutineCheck),
-		GetDefault<UFolksSettings>()->OnCheckTime,
-		true);
+	if (GetDefault<UFolksSettings>()->bIsRoutineCheckEnabled)
+	{
+		GetWorld()->GetTimerManager().SetTimer(
+			onCheckTimerHandle,
+			FTimerDelegate::CreateUObject(this, &AFolkController::OnRoutineCheck),
+			GetDefault<UFolksSettings>()->OnCheckTime,
+			true);
+	}
 }
 
 void AFolkController::PerceptionComponentInitialSetup()
 {
 	UAIPerceptionComponent* folkPerception = CreateDefaultSubobject<UAIPerceptionComponent>("FolkPerception");
-	if (!folkPerception)
+	if (!folkPerception) 
 	{
 		return;
 	}

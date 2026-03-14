@@ -9,6 +9,7 @@
 #include "GameFramework/Controller.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "GI_PlayerInteractionManager.h"
 #include "InputActionValue.h"
 #include "Peeps.h"
 
@@ -16,7 +17,7 @@ APeepsCharacter::APeepsCharacter()
 {
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
-		
+
 	// Don't rotate when the controller rotates. Let that just affect the camera.
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = false;
@@ -36,15 +37,14 @@ APeepsCharacter::APeepsCharacter()
 	GetCharacterMovement()->BrakingDecelerationFalling = 1500.0f;
 
 	// Create a camera boom (pulls in towards the player if there is a collision)
-	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
+	CameraBoom = CreateDefaultSubobject<USpringArmComponent>("CameraBoom");
 	CameraBoom->SetupAttachment(RootComponent);
 	CameraBoom->TargetArmLength = 400.0f;
 	CameraBoom->bUsePawnControlRotation = 1;
 	CameraBoom->bEnableCameraLag = 0;
 	CameraBoom->bEnableCameraRotationLag = 0;
-	
-	
-	CameraBoomSmooth = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoomSmooth"));
+
+	CameraBoomSmooth = CreateDefaultSubobject<USpringArmComponent>("CameraBoomSmooth");
 	CameraBoomSmooth->SetupAttachment(CameraBoom);
 	CameraBoomSmooth->TargetArmLength = 0.f;
 	CameraBoomSmooth->bDoCollisionTest = 0;
@@ -53,19 +53,20 @@ APeepsCharacter::APeepsCharacter()
 	CameraBoomSmooth->CameraLagSpeed = 5.f;
 
 	// Create a follow camera
-	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
+	FollowCamera = CreateDefaultSubobject<UCameraComponent>("FollowCamera");
 	FollowCamera->SetupAttachment(CameraBoomSmooth, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 
-	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
-	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
+	interactionManager = CreateDefaultSubobject<UGI_PlayerInteractionManager>("InteractionManager");
+	interactionManager->SetupAttachment(RootComponent);
 }
 
 void APeepsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	// Set up action bindings
-	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent)) {
-		
+	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+
 		// Jumping
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ACharacter::Jump);
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
@@ -76,6 +77,9 @@ void APeepsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 
 		// Looking
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &APeepsCharacter::Look);
+
+		// Interact
+		EnhancedInputComponent->BindAction(InteractionAction, ETriggerEvent::Started, this, &APeepsCharacter::Interact);
 	}
 	else
 	{
@@ -141,4 +145,14 @@ void APeepsCharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+void APeepsCharacter::Interact()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Interact"));
+
+	if (interactionManager)
+	{
+		interactionManager->StartInteraction();
+	}
 }
