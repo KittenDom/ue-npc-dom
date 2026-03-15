@@ -1,6 +1,5 @@
 // Copyright @subajat1 2026.
 
-
 #include "TC_KingdomAdminSystem.h"
 
 #include "TC_KingdomPeopleInterface.h"
@@ -8,6 +7,11 @@
 void UTC_KingdomAdminSystem::RegisterPeople(APawn* people)
 {
 	peopleList.Add(people);
+
+	if (ITC_KingdomPeopleInterface* peopleInt = Cast<ITC_KingdomPeopleInterface>(people))
+	{
+		peopleInt->SetPeopleName(GetRegisterCount());
+	}
 }
 
 void UTC_KingdomAdminSystem::DeregisterPeople(APawn* people)
@@ -45,4 +49,13 @@ APawn* UTC_KingdomAdminSystem::GetRandomIdlePeople()
 	}
 
 	return nullptr;
+}
+
+int32 UTC_KingdomAdminSystem::GetRegisterCount()
+{
+	if (registerCount >= INT32_MAX)
+	{
+		registerCount = 0;
+	}
+	return ++registerCount;
 }

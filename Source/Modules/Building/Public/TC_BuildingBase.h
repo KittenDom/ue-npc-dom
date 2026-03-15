@@ -3,10 +3,12 @@
 #pragma once
 
 #include "GI_InteractiveInterface.h"
-#include "Enums/TC_BuildingType.h"
 #include "GameFramework/Actor.h"
 
 #include "TC_BuildingBase.generated.h"
+
+enum class EBuildingType : uint8;
+enum class ETC_BuildingState : uint8;
 
 UCLASS()
 class BUILDING_API ATC_BuildingBase : public AActor, public IGI_InteractiveInterface
@@ -27,6 +29,8 @@ public:
 private:
 	void UpdateInteractiveComponent() const;
 
+	APawn* GetIdlePawnToEmploy() const;
+
 private:
 	UFUNCTION()
 	void OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex, bool bFromSweep, const FHitResult& sweepResult);
@@ -46,7 +50,7 @@ private:
 	// Produced EquipItem
 private:
 	UPROPERTY(EditDefaultsOnly, Category="EquipItem")
-	TArray<class ATC_EquipItem*> availEquipItems;
+	TArray<ATC_EquipItem*> availEquipItems;
 
 	UPROPERTY(EditDefaultsOnly, Category="EquipItem")
 	int32 quotaEquipItem = 3;
@@ -58,10 +62,13 @@ private:
 	bool bIsUpgradeable = true;
 
 	UPROPERTY(EditDefaultsOnly, Category="Building")
-	EBuildingType buildingType = EBuildingType::Unknown;
+	EBuildingType buildingType;
 
 	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
 	bool bOccupiable = true;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	bool bIsReadyToOccupy = false;
 
 	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
 	TArray<TWeakObjectPtr<AActor>> occupants;
@@ -72,6 +79,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
 	USceneComponent* occupantLocationRef = nullptr;
 
-	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
-	bool bOccupantOnTheWay = false;
+	UPROPERTY(VisibleAnywhere, Category="Building - Occupant")
+	ETC_BuildingState buildingState;
 };

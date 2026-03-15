@@ -25,7 +25,11 @@ public:
 	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 	FName GetEyeSightSocketName() const { return eyeSightSocketName; }
 
+	void UpdateJob(const EFolkJobType newJobType);
+
 private:
+	void OnJobPulse();
+
 	void UpdateInteractiveComponent() const;
 
 	// IGI_InteractiveInterface
@@ -34,14 +38,17 @@ public:
 
 	// ITC_BuildingOccupantInterface
 public:
-	virtual void UpdateEnterBuildingArea(const TArray<FName> buildingTags) override;
+	virtual void UpdateEnterBuildingArea(const TArray<FName> buildingTags, const bool bAsOccupant) override;
 	virtual void UpdateLeaveBuildingArea(const TArray<FName> buildingTags) override;
-	virtual void RequestComeToBuilding(AActor* buildingActor) override;
+	virtual void RequestComeToBuilding(AActor* buildingActor, const bool bAsOccupant) override;
 	virtual void RequestLeaveToBuilding(AActor* buildingActor) override;
+	virtual AActor* GetOccupiedBuildingRefActor() override;
 
 	// ITC_KingdomPeopleInterface
 public:
 	virtual bool IsIdle() const override { return jobType == EFolkJobType::Idle; }
+	virtual FString GetPeopleName() const override;
+	virtual void SetPeopleName(const int32 newNameIdx) override;
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Component")
@@ -53,4 +60,17 @@ private:
 private:
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
 	EFolkJobType jobType = EFolkJobType::Unemployed;
+
+	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
+	AActor* occupiedBuilding = nullptr;
+
+	FTimerHandle jobPulseTimerHandle;
+
+	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
+	FString folkName = TEXT("noname");
+
+#if WITH_EDITORONLY_DATA // debugs
+	UPROPERTY(VisibleAnywhere, Category="Debug", meta=(AllowPrivateAccess=true))
+	FString jobHistory = TEXT("");
+#endif
 };

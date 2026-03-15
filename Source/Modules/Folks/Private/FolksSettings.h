@@ -51,4 +51,6 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Folks - Mover Component")
 	float SluggishSpeedThreshold = 100.f;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Folks - Debugging")
+	TArray<FString> FolkNames;
 };

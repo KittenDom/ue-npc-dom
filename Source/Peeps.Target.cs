@@ -23,6 +23,7 @@ public class PeepsTarget : TargetRules
 			"GenericInteractivityUI",
 			"Building",
 			"KingdomAdmin",
+			"KingdomAdminUI",
 			"Equipment",
 		});
 	}

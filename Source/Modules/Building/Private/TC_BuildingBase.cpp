@@ -8,11 +8,15 @@
 #include "TC_BuildingSettings.h"
 #include "TC_KingdomAdminSystem.h"
 #include "Components/SphereComponent.h"
+#include "Enums/TC_BuildingState.h"
+#include "GameFramework/Character.h"
 
 
 ATC_BuildingBase::ATC_BuildingBase()
 {
 	PrimaryActorTick.bCanEverTick = false;
+
+	buildingState = ETC_BuildingState::NotReady;
 
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>("Root"));
 
@@ -49,55 +53,66 @@ void ATC_BuildingBase::ProceedInteractiveRequest()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Requesting..."));
 
-	if (occupants.Num() < occupantCapacity)
+	const FName buildingTag = Tags.IsValidIndex(0) ? Tags[0] : NAME_None;
+	if (buildingTag == NAME_None)
 	{
-		if (!bOccupantOnTheWay) // need to assign an occupant before the building is able to do something
+		return;
+	}
+
+	if (buildingState == ETC_BuildingState::NotReady)
+	{
+		// PRODUCTION BUILDING TYPE
+		if (GetDefault<UTC_BuildingSettings>()->ProductionBuildingTags.Contains(buildingTag))
 		{
-			if (!GetWorld())
+			if (occupants.Num() < occupantCapacity) // need to assign an occupant before the building is able to do something
 			{
-				return;
-			}
+				APawn* idlePeople = GetIdlePawnToEmploy();
+				ITC_BuildingOccupantInterface* idlePeopleInt = Cast<ITC_BuildingOccupantInterface>(idlePeople);
+				if (!idlePeopleInt)
+				{
+					return;
+				}
 
-			UTC_KingdomAdminSystem* kingdomAdmin = GetWorld()->GetSubsystem<UTC_KingdomAdminSystem>();
-			if (!kingdomAdmin)
-			{
-				return;
+				idlePeopleInt->RequestComeToBuilding(this, true);
+				occupants.Emplace(idlePeople);
+				buildingState = ETC_BuildingState::InProgress;
 			}
+		}
 
-			APawn* idlePeople = kingdomAdmin->GetRandomIdlePeople();
-			if (!idlePeople)
-			{
-				return;
-			}
-
-			ITC_BuildingOccupantInterface* idlePeopleInt = Cast<ITC_BuildingOccupantInterface>(idlePeople);
-			if (!idlePeopleInt)
-			{
-				return;
-			}
-
-			idlePeopleInt->RequestComeToBuilding(this);
-			occupants.Emplace(idlePeople);
-			bOccupantOnTheWay = true;
+		// DEFENSE BUILDING TYPE
+		if (GetDefault<UTC_BuildingSettings>()->DefenseBuildingTags.Contains(buildingTag))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Building requesting... [wip]"));
 		}
 	}
-	else
+
+	if (buildingState == ETC_BuildingState::Ready)
 	{
-		TSubclassOf<ATC_EquipItem> equipItemClass = GetDefault<UTC_BuildingSettings>()->BuildingProductMap.FindRef(buildingType);
-
-		if (equipItemClass != nullptr && availEquipItems.Num() < quotaEquipItem && !makeEquipItemTimerHandle.IsValid())
+		// PRODUCTION BUILDING TYPE
+		if (GetDefault<UTC_BuildingSettings>()->ProductionBuildingTags.Contains(buildingTag))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("WIP... Making Item"));
+			TSubclassOf<ATC_EquipItem> equipItemClass = GetDefault<UTC_BuildingSettings>()->BuildingProductMap.FindRef(buildingType);
 
-			GetWorld()->GetTimerManager().SetTimer(
-				makeEquipItemTimerHandle,
-				FTimerDelegate::CreateUObject(this, &ATC_BuildingBase::OnMakeEquipItem, equipItemClass),
-				2.f,
-				false);
+			if (equipItemClass != nullptr && availEquipItems.Num() < quotaEquipItem && !makeEquipItemTimerHandle.IsValid())
+			{
+				UE_LOG(LogTemp, Warning, TEXT("WIP... Making Item"));
+
+				GetWorld()->GetTimerManager().SetTimer(
+					makeEquipItemTimerHandle,
+					FTimerDelegate::CreateUObject(this, &ThisClass::OnMakeEquipItem, equipItemClass),
+					2.f,
+					false);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Can not make item..."));
+			}
 		}
-		else
+
+		// DEFENSE BUILDING TYPE
+		if (GetDefault<UTC_BuildingSettings>()->DefenseBuildingTags.Contains(buildingTag))
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Can not make item..."));
+			UE_LOG(LogTemp, Warning, TEXT("Upgrading... [wip]"));
 		}
 	}
 }
@@ -112,10 +127,10 @@ void ATC_BuildingBase::UpdateInteractiveComponent() const
 		switch (buildingType)
 		{
 			case EBuildingType::Unknown:
-				interactiveComponent->SetInteractionNameText(FText::FromString("???"));
+				interactiveComponent->SetInteractionNameText(FText::FromString("???UNKNOWN"));
 				break;
 			case EBuildingType::Bonfire:
-				interactiveComponent->SetInteractionNameText(FText::FromString("Dismiss all..."));
+				interactiveComponent->SetInteractionNameText(FText::FromString("Dismiss all...(?)"));
 				break;
 			case EBuildingType::Castle:
 				break;
@@ -135,31 +150,63 @@ void ATC_BuildingBase::UpdateInteractiveComponent() const
 	}
 }
 
+APawn* ATC_BuildingBase::GetIdlePawnToEmploy() const
+{
+	if (!GetWorld())
+	{
+		return nullptr;
+	}
+
+	UTC_KingdomAdminSystem* kingdomAdmin = GetWorld()->GetSubsystem<UTC_KingdomAdminSystem>();
+	if (!kingdomAdmin)
+	{
+		return nullptr;
+	}
+
+	return kingdomAdmin->GetRandomIdlePeople();
+}
+
 void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex, bool bFromSweep, const FHitResult& sweepResult)
 {
-	if (ITC_BuildingOccupantInterface* occupantInterface = Cast<ITC_BuildingOccupantInterface>(otherActor))
+	ITC_BuildingOccupantInterface* occupantInterface = Cast<ITC_BuildingOccupantInterface>(otherActor);
+	if (!occupantInterface)
 	{
-		occupantInterface->UpdateEnterBuildingArea(Tags);
+		return;
+	}
 
-		if (!bOccupiable)
+	const bool bAsOccupant = occupantInterface->GetOccupiedBuildingRefActor() == this;
+
+	occupantInterface->UpdateEnterBuildingArea(Tags, bAsOccupant);
+
+	if (!bOccupiable) // IF building doesn't require Folk to operate e.g. bonfire, castle
+	{
+		return;
+	}
+
+	if (bAsOccupant)
+	{
+		if (occupants.Contains(otherActor))
 		{
-			return;
+			// TODO occupantLocationRef
+			buildingState = ETC_BuildingState::Ready;
 		}
-
-		if (occupants.Num() < occupantCapacity)
+	}
+	else
+	{
+		if (availEquipItems.Num() > 0 && buildingState == ETC_BuildingState::Ready)
 		{
-			if (occupantLocationRef)
+			if (ACharacter* folkCharacter = Cast<ACharacter>(otherActor))
 			{
-				otherActor->SetActorLocation(occupantLocationRef->GetComponentLocation());
+				ATC_EquipItem* itemToEquip = availEquipItems[0];
+
+				FAttachmentTransformRules attachRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepRelative, false);
+				itemToEquip->AttachToComponent(folkCharacter->GetMesh(), attachRules, FName("Socket_EquipItem"));
+
 			}
 		}
-		else
-		{
-			// todo: otherActor -> should be dismissed as idle and back to bonfire
-		}
-
-		UpdateInteractiveComponent();
 	}
+
+	UpdateInteractiveComponent();
 }
 
 void ATC_BuildingBase::OnBuildingAreaEndOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex)
@@ -170,15 +217,21 @@ void ATC_BuildingBase::OnBuildingAreaEndOverlap(UPrimitiveComponent* overlappedC
 	}
 }
 
-void ATC_BuildingBase::OnMakeEquipItem(TSubclassOf<class ATC_EquipItem> equipItemClass)
+void ATC_BuildingBase::OnMakeEquipItem(TSubclassOf<ATC_EquipItem> equipItemClass)
 {
 	FActorSpawnParameters spawnParams;
 	spawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
 
 	const FVector spawnLoc = GetActorLocation() + FVector(50.f * availEquipItems.Num(), 50.f * availEquipItems.Num(), 100.f);
-	if (ATC_EquipItem* spawned = GetWorld()->SpawnActor<ATC_EquipItem>(equipItemClass, spawnLoc, FRotator::ZeroRotator, spawnParams))
+	if (ATC_EquipItem* spawnedEquipItem = GetWorld()->SpawnActor<ATC_EquipItem>(equipItemClass, spawnLoc, FRotator::ZeroRotator, spawnParams))
 	{
-		availEquipItems.AddUnique(spawned);
+		availEquipItems.AddUnique(spawnedEquipItem);
+
+		APawn* idlePeople = GetIdlePawnToEmploy();
+		if (ITC_BuildingOccupantInterface* idlePeopleInt = Cast<ITC_BuildingOccupantInterface>(idlePeople))
+		{
+			idlePeopleInt->RequestComeToBuilding(this, false);
+		}
 	}
 
 	if (GetWorld())

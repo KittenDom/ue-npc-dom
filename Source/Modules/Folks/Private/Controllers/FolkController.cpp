@@ -124,16 +124,6 @@ void AFolkController::OnRoutineCheck() const
 	{
 		return;
 	}
-
-	if (!moverComponent)
-	{
-		return;
-	}
-
-	if (!moverComponent->IsMoving())
-	{
-		moverComponent->MoveToNewRandomLocation();
-	}
 }
 
 void AFolkController::UpdateSightConfig(const float sightRadius, const float loseSightRadius, const float peripheralVisionAngleDegrees)

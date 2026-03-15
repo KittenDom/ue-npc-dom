@@ -22,4 +22,10 @@ public:
 public:
 	UPROPERTY(Config, EditAnywhere, Category="Building - Equip. Item")
 	TMap<EBuildingType, TSubclassOf<ATC_EquipItem>> BuildingProductMap;
+
+	UPROPERTY(Config, EditAnywhere, Category="Building - Tag Register")
+	TArray<FName> DefenseBuildingTags;
+
+	UPROPERTY(Config, EditAnywhere, Category="Building - Tag Register")
+	TArray<FName> ProductionBuildingTags;
 };

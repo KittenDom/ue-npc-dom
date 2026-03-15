@@ -5,6 +5,7 @@ public class Equipment : ModuleRules
     public Equipment(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;
+        OptimizeCode = CodeOptimization.Never;
 
         PublicDependencyModuleNames.AddRange(
             new string[]

@@ -21,4 +21,7 @@ class KINGDOMADMIN_API ITC_KingdomPeopleInterface
 
 public:
 	virtual bool IsIdle() const = 0;
+	virtual FString GetPeopleName() const = 0;
+	virtual void SetPeopleName(const int32 newNameIdx) = 0;
+
 };

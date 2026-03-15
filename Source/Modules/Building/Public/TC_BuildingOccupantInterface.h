@@ -17,8 +17,10 @@ class BUILDING_API ITC_BuildingOccupantInterface
 	GENERATED_BODY()
 
 public:
-	virtual void UpdateEnterBuildingArea(const TArray<FName> buildingTags) = 0;
+	virtual void UpdateEnterBuildingArea(const TArray<FName> buildingTags, const bool bAsOccupant) = 0;
 	virtual void UpdateLeaveBuildingArea(const TArray<FName> buildingTags) = 0;
-	virtual void RequestComeToBuilding(AActor* buildingActor) = 0;
+	virtual void RequestComeToBuilding(AActor* buildingActor, const bool bAsOccupant) = 0;
 	virtual void RequestLeaveToBuilding(AActor* buildingActor) = 0;
+	
+	virtual AActor* GetOccupiedBuildingRefActor() = 0;
 };

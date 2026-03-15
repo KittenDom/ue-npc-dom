@@ -19,8 +19,12 @@ public:
 	void DeregisterPeople(APawn* people);
 	
 	APawn* GetRandomIdlePeople();
+	int32 GetRegisterCount();
 
 private:
 	UPROPERTY()
 	TArray<TWeakObjectPtr<APawn>> peopleList;
+	
+	UPROPERTY()
+	int32 registerCount = 0;
 };

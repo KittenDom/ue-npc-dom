@@ -17,4 +17,5 @@ enum class EFolkJobType : uint8
 	Archer = 7,
 	Soldier = 8,
 	Farmer = 9,
+	Builder = 10,
 };
