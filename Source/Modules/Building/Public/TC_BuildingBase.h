@@ -1,0 +1,77 @@
+// Copyright @subajat1 2026.
+
+#pragma once
+
+#include "GI_InteractiveInterface.h"
+#include "Enums/TC_BuildingType.h"
+#include "GameFramework/Actor.h"
+
+#include "TC_BuildingBase.generated.h"
+
+UCLASS()
+class BUILDING_API ATC_BuildingBase : public AActor, public IGI_InteractiveInterface
+{
+	GENERATED_BODY()
+
+public:
+	ATC_BuildingBase();
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type reason) override;
+
+	// IGI_InteractiveInterface
+public:
+	virtual void ProceedInteractiveRequest() override;
+
+private:
+	void UpdateInteractiveComponent() const;
+
+private:
+	UFUNCTION()
+	void OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex, bool bFromSweep, const FHitResult& sweepResult);
+	UFUNCTION()
+	void OnBuildingAreaEndOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex);
+
+
+	void OnMakeEquipItem(TSubclassOf<class ATC_EquipItem> equipItemClass);
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category="Component")
+	class USphereComponent* area = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, Category="Component")
+	TObjectPtr<class UGI_InteractiveComponent> interactiveComponent = nullptr;
+
+	// Produced EquipItem
+private:
+	UPROPERTY(EditDefaultsOnly, Category="EquipItem")
+	TArray<class ATC_EquipItem*> availEquipItems;
+
+	UPROPERTY(EditDefaultsOnly, Category="EquipItem")
+	int32 quotaEquipItem = 3;
+
+	FTimerHandle makeEquipItemTimerHandle;
+
+private:
+	UPROPERTY(EditDefaultsOnly, Category="Building")
+	bool bIsUpgradeable = true;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building")
+	EBuildingType buildingType = EBuildingType::Unknown;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	bool bOccupiable = true;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	TArray<TWeakObjectPtr<AActor>> occupants;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	int32 occupantCapacity = 1;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	USceneComponent* occupantLocationRef = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	bool bOccupantOnTheWay = false;
+};

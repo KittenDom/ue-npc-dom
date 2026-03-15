@@ -21,6 +21,9 @@ public class PeepsTarget : TargetRules
 			"Folks",
 			"GenericInteractivity",
 			"GenericInteractivityUI",
+			"Building",
+			"KingdomAdmin",
+			"Equipment",
 		});
 	}
 }

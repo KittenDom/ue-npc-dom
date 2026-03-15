@@ -3,13 +3,18 @@
 #pragma once
 
 #include "GI_InteractiveInterface.h"
+#include "TC_BuildingOccupantInterface.h"
+#include "TC_KingdomPeopleInterface.h"
 #include "Enums/FolkJobType.h"
 #include "GameFramework/Character.h"
 
 #include "FolkCharacterBase.generated.h"
 
 UCLASS()
-class FOLKS_API AFolkCharacterBase : public ACharacter, public IGI_InteractiveInterface
+class FOLKS_API AFolkCharacterBase : public ACharacter,
+                                     public IGI_InteractiveInterface,
+                                     public ITC_BuildingOccupantInterface,
+                                     public ITC_KingdomPeopleInterface
 {
 	GENERATED_BODY()
 
@@ -19,12 +24,24 @@ public:
 public:
 	virtual void GetActorEyesViewPoint(FVector& OutLocation, FRotator& OutRotation) const override;
 	FName GetEyeSightSocketName() const { return eyeSightSocketName; }
-	
+
 private:
 	void UpdateInteractiveComponent() const;
 
-public: // IGI_InteractiveInterface
+	// IGI_InteractiveInterface
+public:
 	virtual void ProceedInteractiveRequest() override;
+
+	// ITC_BuildingOccupantInterface
+public:
+	virtual void UpdateEnterBuildingArea(const TArray<FName> buildingTags) override;
+	virtual void UpdateLeaveBuildingArea(const TArray<FName> buildingTags) override;
+	virtual void RequestComeToBuilding(AActor* buildingActor) override;
+	virtual void RequestLeaveToBuilding(AActor* buildingActor) override;
+
+	// ITC_KingdomPeopleInterface
+public:
+	virtual bool IsIdle() const override { return jobType == EFolkJobType::Idle; }
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Component")
@@ -32,7 +49,7 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Component")
 	TObjectPtr<class UGI_InteractiveComponent> interactiveComponent = nullptr;
-	
+
 private:
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
 	EFolkJobType jobType = EFolkJobType::Unemployed;

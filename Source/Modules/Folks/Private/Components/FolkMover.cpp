@@ -111,6 +111,48 @@ void UFolkMover::MoveToNewRandomLocation()
 	}
 }
 
+void UFolkMover::MoveToActor(AActor* targetActor) const
+{
+	if (!targetActor)
+	{
+		return;
+	}
+
+	AAIController* aic = Cast<AAIController>(GetOwner());
+	if (!aic)
+	{
+		return;
+	}
+	if (!aic->GetPawn())
+	{
+		return;
+	}
+
+	aic->MoveToActor(targetActor, 100.f);
+}
+
+void UFolkMover::MoveToLocation(const FVector& targetLocation, const float acceptanceRadius) const
+{
+	if (targetLocation == FVector::ZeroVector)
+	{
+		return;
+	}
+
+	AAIController* aic = Cast<AAIController>(GetOwner());
+	if (!aic)
+	{
+		return;
+	}
+	if (!aic->GetPawn())
+	{
+		return;
+	}
+
+	DrawDebugLine(GetWorld(), targetLocation, targetLocation + FVector(0, 0, 200), FColor::Green, false, 5.f, 0, 5);
+
+	aic->MoveToLocation(targetLocation, acceptanceRadius);
+}
+
 void UFolkMover::OnPathFollowingRequestFinished(FAIRequestID requestID, const FPathFollowingResult& result)
 {
 	UE_LOG(LogTemp, Warning, TEXT("requestID: %d; FPathFollowingResult: %s | %hs"), requestID.GetID(), *result.ToString(), __FUNCTION__);

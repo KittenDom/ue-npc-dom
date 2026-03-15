@@ -24,7 +24,9 @@ public class Folks : ModuleRules
 				"GameplayTasks",
 				"NavigationSystem",
 
+				"Building",
 				"GenericInteractivity",
+				"KingdomAdmin",
 			}
 		);
 	}

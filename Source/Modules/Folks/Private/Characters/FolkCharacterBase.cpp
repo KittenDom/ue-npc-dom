@@ -3,6 +3,9 @@
 
 #include "Characters/FolkCharacterBase.h"
 
+#include "TC_BuildingBase.h"
+#include "TC_BuildingUtil.h"
+#include "TC_KingdomAdminSystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/FolkMover.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -52,17 +55,31 @@ void AFolkCharacterBase::UpdateInteractiveComponent() const
 	// todo: to be set from DT
 	if (interactiveComponent)
 	{
-		interactiveComponent->SetOwnerNameText(UEnum::GetDisplayValueAsText(jobType));
+		const FString ownerNameStr = FString::Printf(TEXT("[%s] %s"), *UEnum::GetDisplayValueAsText(jobType).ToString(), *GetName());
+		interactiveComponent->SetOwnerNameText(FText::FromString(ownerNameStr));
 
 		switch (jobType)
 		{
 			case EFolkJobType::Unemployed:
 				interactiveComponent->SetInteractionNameText(FText::FromString("Employ"));
 				break;
-			case EFolkJobType::Employed:
+			case EFolkJobType::TransitioningToIdle:
+				interactiveComponent->SetInteractionNameText(FText::FromString("?"));
+				break;
+			case EFolkJobType::TransitioningToUnemployed:
+				interactiveComponent->SetInteractionNameText(FText::FromString("?"));
+				break;
+
+			case EFolkJobType::Idle:
+				interactiveComponent->SetInteractionNameText(FText::FromString("Unemploy"));
+				break;
+			case EFolkJobType::TransitioningToJob:
+				break;
+
+			case EFolkJobType::Blacksmith:
 				interactiveComponent->SetInteractionNameText(FText::FromString(""));
 				break;
-			case EFolkJobType::Blacksmith:
+			case EFolkJobType::Crafter:
 				interactiveComponent->SetInteractionNameText(FText::FromString(""));
 				break;
 			case EFolkJobType::Archer:
@@ -74,6 +91,7 @@ void AFolkCharacterBase::UpdateInteractiveComponent() const
 			case EFolkJobType::Farmer:
 				interactiveComponent->SetInteractionNameText(FText::FromString(""));
 				break;
+
 		}
 	}
 }
@@ -91,20 +109,120 @@ void AFolkCharacterBase::ProceedInteractiveRequest()
 		return;
 	}
 
-	switch (jobType)
+	if (jobType == EFolkJobType::Unemployed)
 	{
-		case EFolkJobType::Unemployed:
-			mover->MoveToNewRandomLocation(); // placeholder
-			break;
-		case EFolkJobType::Employed:
-			break;
-		case EFolkJobType::Blacksmith:
-			break;
-		case EFolkJobType::Archer:
-			break;
-		case EFolkJobType::Soldier:
-			break;
-		case EFolkJobType::Farmer:
-			break;
+		ATC_BuildingBase* targetBuilding = UTC_BuildingUtil::GetBuildingByTag(GetWorld(), "building.bonfire");
+		if (!targetBuilding)
+		{
+			return;
+		}
+		jobType = EFolkJobType::TransitioningToIdle;
+		mover->MoveToActor(targetBuilding);
+
+		UpdateInteractiveComponent();
 	}
+
+	if (jobType == EFolkJobType::Idle)
+	{
+		// TODO: proceed in job component -> jobType = EFolkJobType::TransitioningToUnemployed;
+		jobType = EFolkJobType::Unemployed;
+		mover->MoveToNewRandomLocation();
+
+		if (!GetWorld())
+		{
+			return;
+		}
+		UTC_KingdomAdminSystem* kingdomAdmin = GetWorld()->GetSubsystem<UTC_KingdomAdminSystem>();
+		if (!kingdomAdmin)
+		{
+			return;
+		}
+		kingdomAdmin->DeregisterPeople(this);
+
+		UpdateInteractiveComponent();
+	}
+}
+
+void AFolkCharacterBase::UpdateEnterBuildingArea(const TArray<FName> buildingTags)
+{
+	if (jobType == EFolkJobType::TransitioningToIdle)
+	{
+		if (buildingTags.Contains("building.bonfire"))
+		{
+			jobType = EFolkJobType::Idle;
+
+			UpdateInteractiveComponent();
+
+			if (!GetWorld())
+			{
+				return;
+			}
+			UTC_KingdomAdminSystem* kingdomAdmin = GetWorld()->GetSubsystem<UTC_KingdomAdminSystem>();
+			if (!kingdomAdmin)
+			{
+				return;
+			}
+			kingdomAdmin->RegisterPeople(this);
+		}
+	}
+
+	if (jobType == EFolkJobType::TransitioningToJob)
+	{
+		if (buildingTags.Contains("building.workshop"))
+		{
+			jobType = EFolkJobType::Crafter;
+		}
+
+		if (buildingTags.Contains("building.blacksmith"))
+		{
+			jobType = EFolkJobType::Blacksmith;
+		}
+
+		UpdateInteractiveComponent();
+	}
+}
+
+void AFolkCharacterBase::UpdateLeaveBuildingArea(const TArray<FName> buildingTags)
+{
+}
+
+void AFolkCharacterBase::RequestComeToBuilding(AActor* buildingActor)
+{
+	if (!buildingActor)
+	{
+		return;
+	}
+
+	if (!GetController())
+	{
+		return;
+	}
+
+	const UFolkMover* mover = GetController()->FindComponentByClass<UFolkMover>();
+	if (!mover)
+	{
+		return;
+	}
+
+	const TArray<FName> buildingTags = {
+		"building.blacksmith",
+		"building.workshop",
+		"building.tower"
+	};
+
+	const bool bValidOccupiableBuilding = buildingActor->Tags.ContainsByPredicate([buildingTags](const FName tag)
+	{
+		return buildingTags.Contains(tag);
+	});
+
+	if (bValidOccupiableBuilding)
+	{
+		jobType = EFolkJobType::TransitioningToJob;
+	}
+
+	mover->MoveToLocation(buildingActor->GetActorLocation() + FVector(75, 75, 0), 125.f);
+}
+
+void AFolkCharacterBase::RequestLeaveToBuilding(AActor* buildingActor)
+{
 }

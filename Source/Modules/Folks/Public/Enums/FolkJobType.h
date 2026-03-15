@@ -8,9 +8,13 @@ UENUM(BlueprintType)
 enum class EFolkJobType : uint8
 {
 	Unemployed = 0,
-	Employed = 1,
-	Blacksmith = 2,
-	Archer = 3,
-	Soldier = 4,
-	Farmer = 5,
+	TransitioningToIdle = 1,
+	TransitioningToUnemployed = 2,
+	Idle = 3,
+	TransitioningToJob = 4,
+	Blacksmith = 5,
+	Crafter = 6,
+	Archer = 7,
+	Soldier = 8,
+	Farmer = 9,
 };

@@ -23,6 +23,8 @@ protected:
 
 public:
 	void MoveToNewRandomLocation();
+	void MoveToActor(AActor* targetActor) const;
+	void MoveToLocation(const FVector& targetLocation, const float acceptanceRadius) const;
 
 	bool IsMoving() const { return bIsMoving; }
 	

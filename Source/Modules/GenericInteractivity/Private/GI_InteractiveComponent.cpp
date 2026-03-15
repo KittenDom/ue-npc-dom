@@ -20,9 +20,6 @@ UGI_InteractiveComponent::UGI_InteractiveComponent()
 void UGI_InteractiveComponent::BeginPlay()
 {
 	Super::BeginPlay();
-
-	const FString ownerNameStr = FString::Printf(TEXT("%s"), GetOwner() ? *GetOwner()->GetName() : TEXT("null"));
-	ownerNameText = FText::FromString(ownerNameStr);
 }
 
 void UGI_InteractiveComponent::EndPlay(EEndPlayReason::Type reason)
@@ -32,7 +29,7 @@ void UGI_InteractiveComponent::EndPlay(EEndPlayReason::Type reason)
 
 void UGI_InteractiveComponent::RespondPlayerInteraction()
 {
-	UE_LOG(LogTemp, Warning, TEXT("%hs | RESPOND"), __FUNCTION__);
+	UE_LOG(LogTemp, Warning, TEXT("%hs | RESPONDING..."), __FUNCTION__);
 
 	if (!GetOwner())
 	{
