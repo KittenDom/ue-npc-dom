@@ -26,8 +26,13 @@ protected:
 public:
 	virtual void ProceedInteractiveRequest() override;
 
+public:
+	EBuildingType GetBuildingType() const { return buildingType; }
+	ETC_BuildingState GetBuildingState() const { return buildingState; }
+
 private:
 	void UpdateInteractiveComponent() const;
+	void UpdateBuildingInfo(const AActor* overlapActor, const bool uiVisibility) const;
 
 	APawn* GetIdlePawnToEmploy() const;
 

@@ -4,11 +4,13 @@
 #include "TC_BuildingBase.h"
 
 #include "GI_InteractiveComponent.h"
+#include "TC_BuildingAdmin.h"
 #include "TC_BuildingOccupantInterface.h"
 #include "TC_BuildingSettings.h"
 #include "TC_KingdomAdminSystem.h"
 #include "Components/SphereComponent.h"
 #include "Enums/TC_BuildingState.h"
+#include "Enums/TC_BuildingType.h"
 #include "GameFramework/Character.h"
 
 
@@ -150,6 +152,20 @@ void ATC_BuildingBase::UpdateInteractiveComponent() const
 	}
 }
 
+void ATC_BuildingBase::UpdateBuildingInfo(const AActor* overlapActor, const bool uiVisibility) const
+{
+	if (const APawn* playerPawn = Cast<APawn>(overlapActor))
+	{
+		if (playerPawn->IsPlayerControlled() && GetWorld())
+		{
+			if (const UTC_BuildingAdmin* buildingAdmin = GetWorld()->GetSubsystem<UTC_BuildingAdmin>())
+			{
+				buildingAdmin->UpdateBuildingUIVisibility(this, uiVisibility);
+			}
+		}
+	}
+}
+
 APawn* ATC_BuildingBase::GetIdlePawnToEmploy() const
 {
 	if (!GetWorld())
@@ -168,6 +184,8 @@ APawn* ATC_BuildingBase::GetIdlePawnToEmploy() const
 
 void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex, bool bFromSweep, const FHitResult& sweepResult)
 {
+	UpdateBuildingInfo(otherActor, true);
+
 	ITC_BuildingOccupantInterface* occupantInterface = Cast<ITC_BuildingOccupantInterface>(otherActor);
 	if (!occupantInterface)
 	{
@@ -211,6 +229,8 @@ void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappe
 
 void ATC_BuildingBase::OnBuildingAreaEndOverlap(UPrimitiveComponent* overlappedComponent, AActor* otherActor, UPrimitiveComponent* otherComp, int32 otherBodyIndex)
 {
+	UpdateBuildingInfo(otherActor, false);
+
 	if (ITC_BuildingOccupantInterface* occupantInterface = Cast<ITC_BuildingOccupantInterface>(otherActor))
 	{
 		occupantInterface->UpdateLeaveBuildingArea(Tags);

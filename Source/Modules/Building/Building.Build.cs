@@ -10,19 +10,19 @@ public class Building : ModuleRules
 		PublicDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"Core",
+				"GenericInteractivity",
 			}
 		);
 
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
+				"Core",
 				"CoreUObject",
 				"DeveloperSettings",
 				"Engine",
 
 				"Equipment",
-				"GenericInteractivity",
 				"KingdomAdmin",
 			}
 		);
