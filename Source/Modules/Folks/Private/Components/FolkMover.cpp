@@ -153,6 +153,58 @@ void UFolkMover::MoveToLocation(const FVector& targetLocation, const float accep
 	aic->MoveToLocation(targetLocation, acceptanceRadius);
 }
 
+void UFolkMover::MoveToIdleLocation(const float radius)
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+
+	if (!GetOwner())
+	{
+		return;
+	}
+
+	AAIController* aic = Cast<AAIController>(GetOwner());
+	if (!aic)
+	{
+		return;
+	}
+	if (!aic->GetPawn())
+	{
+		return;
+	}
+
+	FNavLocation navResult;
+	const bool bSuccess = UFolksUtil::FindRandomNavigableLocationInRadius(GetWorld(), aic->GetPawn()->GetActorLocation(), radius, navResult);
+	if (!bSuccess)
+	{
+		return;
+	}
+
+	FAIMoveRequest request;
+	request.SetGoalLocation(navResult.Location);
+	request.SetAcceptanceRadius(GetDefault<UFolksSettings>()->AcceptableRadius);
+
+	const FPathFollowingRequestResult result = aic->MoveTo(request);
+
+#if WITH_EDITOR
+	if (GetDefault<UFolksSettings>()->bIsDebugNavigation)
+	{
+		DrawDebugLine(GetWorld(), navResult.Location, navResult.Location + FVector(0, 0, 200.f), FColor::Magenta, false, 5.f, 0, 5.f);
+	}
+#endif
+
+	if (result.MoveId != FAIRequestID::InvalidRequest)
+	{
+		bIsMoving = true;
+		moveID = result.MoveId;
+		moveLocation = navResult.Location;
+
+		UE_LOG(LogTemp, Warning, TEXT("%hs | %s is moving to idle location!"), __FUNCTION__, *GetOwner()->GetName());
+	}
+}
+
 void UFolkMover::OnPathFollowingRequestFinished(FAIRequestID requestID, const FPathFollowingResult& result)
 {
 	UE_LOG(LogTemp, Warning, TEXT("requestID: %d; FPathFollowingResult: %s | %hs"), requestID.GetID(), *result.ToString(), __FUNCTION__);

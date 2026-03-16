@@ -25,6 +25,7 @@ public:
 	void MoveToNewRandomLocation();
 	void MoveToActor(AActor* targetActor) const;
 	void MoveToLocation(const FVector& targetLocation, const float acceptanceRadius) const;
+	void MoveToIdleLocation(const float radius);
 
 	bool IsMoving() const { return bIsMoving; }
 	

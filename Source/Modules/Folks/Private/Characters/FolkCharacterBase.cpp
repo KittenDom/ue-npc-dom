@@ -7,6 +7,7 @@
 #include "FolksUtil.h"
 #include "TC_BuildingBase.h"
 #include "TC_BuildingUtil.h"
+#include "TC_EquipItem.h"
 #include "TC_KingdomAdminSystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/FolkMover.h"
@@ -64,15 +65,16 @@ void AFolkCharacterBase::GetActorEyesViewPoint(FVector& OutLocation, FRotator& O
 
 void AFolkCharacterBase::UpdateJob(const EFolkJobType newJobType)
 {
+	UpdateInteractiveComponent();
+
+	jobHistory += UEnum::GetDisplayValueAsText(jobType).ToString() + TEXT(" <- ");
+
 	if (jobType == newJobType)
 	{
 		return;
 	}
-	
-	UpdateInteractiveComponent();
-
 	jobType = newJobType;
-	jobHistory += UEnum::GetDisplayValueAsText(jobType).ToString() + TEXT(" <- ");
+
 }
 
 void AFolkCharacterBase::OnJobPulse()
@@ -82,6 +84,18 @@ void AFolkCharacterBase::OnJobPulse()
 		UFolksUtil::IsMoving(this, 100.f);
 		UpdateJob(EFolkJobType::Unemployed);
 	}
+}
+
+void AFolkCharacterBase::OnMoveToIdleLocation()
+{
+	if (GetController())
+	{
+		if (UFolkMover* mover = GetController()->FindComponentByClass<UFolkMover>())
+		{
+			mover->MoveToIdleLocation(1000.f);
+		}
+	}
+	moveToIdleLocationTimerHandle.Invalidate();
 }
 
 void AFolkCharacterBase::UpdateInteractiveComponent() const
@@ -98,16 +112,17 @@ void AFolkCharacterBase::UpdateInteractiveComponent() const
 				interactiveComponent->SetInteractionNameText(FText::FromString("Employ"));
 				break;
 			case EFolkJobType::TransitioningToIdle:
-				interactiveComponent->SetInteractionNameText(FText::FromString("?"));
+				interactiveComponent->SetInteractionNameText(FText::FromString("..."));
 				break;
 			case EFolkJobType::TransitioningToUnemployed:
-				interactiveComponent->SetInteractionNameText(FText::FromString("?"));
+				interactiveComponent->SetInteractionNameText(FText::FromString("..."));
 				break;
 
 			case EFolkJobType::Idle:
 				interactiveComponent->SetInteractionNameText(FText::FromString("Unemploy"));
 				break;
 			case EFolkJobType::TransitioningToJob:
+				interactiveComponent->SetInteractionNameText(FText::FromString("..."));
 				break;
 
 			case EFolkJobType::Blacksmith:
@@ -194,6 +209,8 @@ void AFolkCharacterBase::UpdateEnterBuildingArea(const TArray<FName> buildingTag
 				return;
 			}
 			kingdomAdmin->RegisterPeople(this);
+
+			MoveToIdleLocation(); // make space for other folks
 		}
 	}
 
@@ -264,6 +281,21 @@ void AFolkCharacterBase::RequestComeToBuilding(AActor* buildingActor, const bool
 
 void AFolkCharacterBase::RequestLeaveToBuilding(AActor* buildingActor)
 {
+}
+
+void AFolkCharacterBase::MoveToIdleLocation()
+{
+	GetWorld()->GetTimerManager().SetTimer(
+		moveToIdleLocationTimerHandle,
+		FTimerDelegate::CreateUObject(this, &ThisClass::OnMoveToIdleLocation),
+		1.f,
+		false);
+}
+
+void AFolkCharacterBase::GrantEquipItem(ATC_EquipItem* itemToEquipActor)
+{
+	FAttachmentTransformRules attachRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepRelative, false);
+	itemToEquipActor->AttachToComponent(GetMesh(), attachRules, FName("Socket_EquipItem"));
 }
 
 AActor* AFolkCharacterBase::GetOccupiedBuildingRefActor()

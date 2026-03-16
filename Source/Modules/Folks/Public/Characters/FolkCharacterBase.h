@@ -29,6 +29,7 @@ public:
 
 private:
 	void OnJobPulse();
+	void OnMoveToIdleLocation();
 
 	void UpdateInteractiveComponent() const;
 
@@ -42,6 +43,8 @@ public:
 	virtual void UpdateLeaveBuildingArea(const TArray<FName> buildingTags) override;
 	virtual void RequestComeToBuilding(AActor* buildingActor, const bool bAsOccupant) override;
 	virtual void RequestLeaveToBuilding(AActor* buildingActor) override;
+	virtual void MoveToIdleLocation() override;
+	virtual void GrantEquipItem(class ATC_EquipItem* itemToEquipActor);
 	virtual AActor* GetOccupiedBuildingRefActor() override;
 
 	// ITC_KingdomPeopleInterface
@@ -65,6 +68,7 @@ private:
 	AActor* occupiedBuilding = nullptr;
 
 	FTimerHandle jobPulseTimerHandle;
+	FTimerHandle moveToIdleLocationTimerHandle;
 
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
 	FString folkName = TEXT("noname");

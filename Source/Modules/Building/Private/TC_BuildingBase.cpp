@@ -31,6 +31,7 @@ ATC_BuildingBase::ATC_BuildingBase()
 
 	interactiveComponent = CreateDefaultSubobject<UGI_InteractiveComponent>("InteractiveComponent");
 	interactiveComponent->SetupAttachment(RootComponent);
+
 }
 
 void ATC_BuildingBase::BeginPlay()
@@ -137,7 +138,7 @@ void ATC_BuildingBase::UpdateInteractiveComponent() const
 			case EBuildingType::Castle:
 				break;
 			case EBuildingType::Blacksmith:
-				interactiveComponent->SetInteractionNameText(FText::FromString(FString::Printf(TEXT("%s"), occupants.Num() < occupantCapacity ? TEXT("Activate Blacksmith!") : TEXT("Make a sword!"))));
+				interactiveComponent->SetInteractionNameText(FText::FromString(FString::Printf(TEXT("%s"), occupants.Num() < occupantCapacity ? TEXT("Activate Blacksmith!") : TEXT("Make a bow!"))));
 				break;
 			case EBuildingType::Workshop:
 				interactiveComponent->SetInteractionNameText(FText::FromString(FString::Printf(TEXT("%s"), occupants.Num() < occupantCapacity ? TEXT("Activate Workshop!") : TEXT("Make a hammer!"))));
@@ -207,6 +208,15 @@ void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappe
 		{
 			// TODO occupantLocationRef
 			buildingState = ETC_BuildingState::Ready;
+
+			if (GetWorld())
+			{
+				GetWorld()->GetTimerManager().SetTimer(
+					occupyDelayTimerHandle,
+					FTimerDelegate::CreateUObject(this, &ThisClass::OnOccupiedWithDelay, otherActor),
+					2.f,
+					false);
+			}
 		}
 	}
 	else
@@ -216,10 +226,11 @@ void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappe
 			if (ACharacter* folkCharacter = Cast<ACharacter>(otherActor))
 			{
 				ATC_EquipItem* itemToEquip = availEquipItems[0];
+				availEquipItems.Remove(itemToEquip);
+				
+				occupantInterface->GrantEquipItem(itemToEquip);
 
-				FAttachmentTransformRules attachRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepRelative, false);
-				itemToEquip->AttachToComponent(folkCharacter->GetMesh(), attachRules, FName("Socket_EquipItem"));
-
+				
 			}
 		}
 	}
@@ -258,4 +269,16 @@ void ATC_BuildingBase::OnMakeEquipItem(TSubclassOf<ATC_EquipItem> equipItemClass
 	{
 		GetWorld()->GetTimerManager().ClearTimer(makeEquipItemTimerHandle);
 	}
+}
+
+void ATC_BuildingBase::OnOccupiedWithDelay(AActor* newOccupant)
+{
+	if (!newOccupant)
+	{
+		return;
+	}
+
+	newOccupant->SetActorLocation(occupantLocationRef->GetComponentLocation());
+	newOccupant->SetActorRotation(occupantLocationRef->GetComponentRotation());
+	occupyDelayTimerHandle.Invalidate();
 }

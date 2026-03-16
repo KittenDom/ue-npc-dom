@@ -44,10 +44,14 @@ private:
 
 
 	void OnMakeEquipItem(TSubclassOf<class ATC_EquipItem> equipItemClass);
+	void OnOccupiedWithDelay(AActor* newOccupant);
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category="Component")
-	class USphereComponent* area = nullptr;
+	TObjectPtr<class USphereComponent> area = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
+	TObjectPtr<USceneComponent> occupantLocationRef = nullptr;
 
 	UPROPERTY(EditDefaultsOnly, Category="Component")
 	TObjectPtr<class UGI_InteractiveComponent> interactiveComponent = nullptr;
@@ -60,6 +64,7 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="EquipItem")
 	int32 quotaEquipItem = 3;
 
+	FTimerHandle occupyDelayTimerHandle;
 	FTimerHandle makeEquipItemTimerHandle;
 
 private:
@@ -80,9 +85,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
 	int32 occupantCapacity = 1;
-
-	UPROPERTY(EditDefaultsOnly, Category="Building - Occupant")
-	USceneComponent* occupantLocationRef = nullptr;
 
 	UPROPERTY(VisibleAnywhere, Category="Building - Occupant")
 	ETC_BuildingState buildingState;

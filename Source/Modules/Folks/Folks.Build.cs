@@ -26,6 +26,7 @@ public class Folks : ModuleRules
 				"NavigationSystem",
 
 				"Building",
+				"Equipment",
 				"GenericInteractivity",
 				"KingdomAdmin",
 			}

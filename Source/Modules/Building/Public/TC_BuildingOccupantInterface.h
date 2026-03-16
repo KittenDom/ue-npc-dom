@@ -21,6 +21,9 @@ public:
 	virtual void UpdateLeaveBuildingArea(const TArray<FName> buildingTags) = 0;
 	virtual void RequestComeToBuilding(AActor* buildingActor, const bool bAsOccupant) = 0;
 	virtual void RequestLeaveToBuilding(AActor* buildingActor) = 0;
-	
+	virtual void MoveToIdleLocation() = 0;
+	virtual void GrantEquipItem(class ATC_EquipItem* itemToEquipActor) = 0;
+
 	virtual AActor* GetOccupiedBuildingRefActor() = 0;
+	
 };
