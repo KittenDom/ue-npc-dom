@@ -4,6 +4,8 @@
 #include "Controllers/FolkController.h"
 
 #include "FolksSettings.h"
+#include "FolksUtil.h"
+#include "Components/FolkBehavior.h"
 #include "Components/FolkMover.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Hearing.h"
@@ -17,7 +19,6 @@ AFolkController::AFolkController()
 	PerceptionComponentInitialSetup();
 
 	moverComponent = CreateDefaultSubobject<UFolkMover>("FolkMoverComponent");
-
 }
 
 void AFolkController::BeginPlay()
@@ -62,27 +63,49 @@ void AFolkController::OnPossess(APawn* inPawn)
 		GetDefault<UFolksSettings>()->OnPossessedPawnDelayTime,
 		false);
 
-	if (GetDefault<UFolksSettings>()->bIsRoutineCheckEnabled)
+	// if (GetDefault<UFolksSettings>()->bIsRoutineCheckEnabled)
+	// {
+	GetWorld()->GetTimerManager().SetTimer(
+		onCheckTimerHandle,
+		FTimerDelegate::CreateUObject(this, &AFolkController::OnRoutineCheck),
+		GetDefault<UFolksSettings>()->OnCheckTime,
+		true);
+	//}
+}
+
+void AFolkController::SetupBehaviorComponent()
+{
+	if (behaviorComponent)
 	{
+		return;
+	}
+
+	behaviorComponent = NewObject<UFolkBehavior>(this, "BehaviorComp");
+	if (behaviorComponent)
+	{
+		behaviorComponent->RegisterComponent();
+		
+		moverComponent->MoveToIdleLocation(500.f);
+
 		GetWorld()->GetTimerManager().SetTimer(
-			onCheckTimerHandle,
-			FTimerDelegate::CreateUObject(this, &AFolkController::OnRoutineCheck),
-			GetDefault<UFolksSettings>()->OnCheckTime,
-			true);
+			onStartWorkTimerHandle,
+			FTimerDelegate::CreateUObject(this, &ThisClass::OnStartWorking),
+			5.f,
+			false);
 	}
 }
 
 void AFolkController::PerceptionComponentInitialSetup()
 {
 	UAIPerceptionComponent* folkPerception = CreateDefaultSubobject<UAIPerceptionComponent>("FolkPerception");
-	if (!folkPerception) 
+	if (!folkPerception)
 	{
 		return;
 	}
 
 	UAISenseConfig_Sight* sightConfig = CreateDefaultSubobject<UAISenseConfig_Sight>("FolkSightConfig");
-	sightConfig->SightRadius = 3000.f;
-	sightConfig->LoseSightRadius = 3500.f;
+	sightConfig->SightRadius = 100.f;
+	sightConfig->LoseSightRadius = 200.f;
 	sightConfig->PeripheralVisionAngleDegrees = 90.f;
 	sightConfig->DetectionByAffiliation.bDetectEnemies = true;
 	sightConfig->DetectionByAffiliation.bDetectNeutrals = true;
@@ -90,7 +113,7 @@ void AFolkController::PerceptionComponentInitialSetup()
 	sightConfig->SetMaxAge(5.f);
 
 	UAISenseConfig_Hearing* hearingConfig = CreateDefaultSubobject<UAISenseConfig_Hearing>("FolkHearingConfig");
-	hearingConfig->HearingRange = 2000.f;
+	hearingConfig->HearingRange = 200.f;
 	hearingConfig->DetectionByAffiliation.bDetectEnemies = true;
 	hearingConfig->DetectionByAffiliation.bDetectNeutrals = true;
 	hearingConfig->DetectionByAffiliation.bDetectFriendlies = true;
@@ -100,7 +123,7 @@ void AFolkController::PerceptionComponentInitialSetup()
 	folkPerception->SetDominantSense(sightConfig->GetSenseImplementation());
 	folkPerception->ConfigureSense(*hearingConfig);
 	folkPerception->OnPerceptionUpdated.AddDynamic(this, &ThisClass::OnPerceptionUpdated);
-	folkPerception->Deactivate();
+	// folkPerception->Deactivate();
 
 	SetPerceptionComponent(*folkPerception);
 }
@@ -118,12 +141,19 @@ void AFolkController::OnPossessedReinitialization()
 	GetWorld()->GetTimerManager().ClearTimer(onPossessTimerHandle);
 }
 
-void AFolkController::OnRoutineCheck() const
+void AFolkController::OnRoutineCheck()
 {
 	if (!bRoutineCheckEnabled)
 	{
 		return;
 	}
+}
+
+void AFolkController::OnStartWorking()
+{
+	UpdateSightConfig(2000.f, 2500.f, 200.f);
+
+	onStartWorkTimerHandle.Invalidate();
 }
 
 void AFolkController::UpdateSightConfig(const float sightRadius, const float loseSightRadius, const float peripheralVisionAngleDegrees)
@@ -145,6 +175,7 @@ void AFolkController::UpdateSightConfig(const float sightRadius, const float los
 	sightConfig->PeripheralVisionAngleDegrees = peripheralVisionAngleDegrees;
 
 	perceptionComp->ConfigureSense(*sightConfig);
+	perceptionComp->RequestStimuliListenerUpdate();
 }
 
 void AFolkController::UpdateHearingConfig(const float hearingRange)
@@ -166,6 +197,7 @@ void AFolkController::UpdateHearingConfig(const float hearingRange)
 	hearingConfig->HearingRange = hearingRange;
 
 	perceptionComp->ConfigureSense(*hearingConfig);
+	perceptionComp->RequestStimuliListenerUpdate();
 }
 
 void AFolkController::SetPerceptionEnabled(const TSubclassOf<UAISense> senseClass, const bool bEnabled)
@@ -191,7 +223,31 @@ void AFolkController::SetPerceptionEnabled(const TSubclassOf<UAISense> senseClas
 	}
 }
 
-void AFolkController::OnPerceptionUpdated(const TArray<AActor*>& UpdatedActors)
+void AFolkController::OnPerceptionUpdated(const TArray<AActor*>& updatedPerceivedActors)
 {
 	// Perception update callback - implement perception response logic here
+
+	if (hunt)
+	{
+		return;
+	}
+
+	for (AActor* actor : updatedPerceivedActors)
+	{
+		if (actor->HasAnyFlags(RF_BeginDestroyed))
+		{
+			continue;
+		}
+
+		if (actor->Tags.Contains(FName("huntable")))
+		{
+			hunt = actor;
+			
+			if (behaviorComponent)
+			{
+				behaviorComponent->Hunting(hunt);
+			}
+			break;
+		}
+	}
 }

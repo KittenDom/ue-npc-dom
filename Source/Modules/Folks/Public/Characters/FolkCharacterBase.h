@@ -73,8 +73,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="FolkCharacterBase - Job")
 	FString folkName = TEXT("noname");
 
-#if WITH_EDITORONLY_DATA // debugs
 	UPROPERTY(VisibleAnywhere, Category="Debug", meta=(AllowPrivateAccess=true))
 	FString jobHistory = TEXT("");
-#endif
 };

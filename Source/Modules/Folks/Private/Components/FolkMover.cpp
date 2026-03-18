@@ -150,7 +150,9 @@ void UFolkMover::MoveToLocation(const FVector& targetLocation, const float accep
 
 	DrawDebugLine(GetWorld(), targetLocation, targetLocation + FVector(0, 0, 200), FColor::Green, false, 5.f, 0, 5);
 
-	aic->MoveToLocation(targetLocation, acceptanceRadius);
+	EPathFollowingRequestResult::Type result = aic->MoveToLocation(targetLocation, acceptanceRadius);
+	
+	UE_LOG(LogTemp, Warning, TEXT("%hs: %s"), __FUNCTION__, *UEnum::GetDisplayValueAsText(result).ToString());
 }
 
 void UFolkMover::MoveToIdleLocation(const float radius)

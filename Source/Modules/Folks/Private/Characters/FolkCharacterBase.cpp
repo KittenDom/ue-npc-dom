@@ -11,8 +11,10 @@
 #include "TC_KingdomAdminSystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/FolkMover.h"
+#include "Controllers/FolkController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Modules/GenericInteractivity/Public/GI_InteractiveComponent.h"
+#include "Perception/AISenseConfig_Sight.h"
 
 
 AFolkCharacterBase::AFolkCharacterBase()
@@ -132,10 +134,10 @@ void AFolkCharacterBase::UpdateInteractiveComponent() const
 				interactiveComponent->SetInteractionNameText(FText::FromString(""));
 				break;
 			case EFolkJobType::Archer:
-				interactiveComponent->SetInteractionNameText(FText::FromString(""));
+				interactiveComponent->SetInteractionNameText(FText::FromString("-->"));
 				break;
 			case EFolkJobType::Soldier:
-				interactiveComponent->SetInteractionNameText(FText::FromString(""));
+				interactiveComponent->SetInteractionNameText(FText::FromString("-->"));
 				break;
 			case EFolkJobType::Farmer:
 				interactiveComponent->SetInteractionNameText(FText::FromString(""));
@@ -223,7 +225,7 @@ void AFolkCharacterBase::UpdateEnterBuildingArea(const TArray<FName> buildingTag
 
 		if (buildingTags.Contains("building.blacksmith"))
 		{
-			UpdateJob(bAsOccupant ? EFolkJobType::Blacksmith : EFolkJobType::Soldier);
+			UpdateJob(bAsOccupant ? EFolkJobType::Blacksmith : EFolkJobType::Archer);
 		}
 	}
 }
@@ -296,6 +298,13 @@ void AFolkCharacterBase::GrantEquipItem(ATC_EquipItem* itemToEquipActor)
 {
 	FAttachmentTransformRules attachRules(EAttachmentRule::SnapToTarget, EAttachmentRule::SnapToTarget, EAttachmentRule::KeepRelative, false);
 	itemToEquipActor->AttachToComponent(GetMesh(), attachRules, FName("Socket_EquipItem"));
+
+	AFolkController* aic = Cast<AFolkController>(GetController());
+	if (!aic)
+	{
+		return;
+	}
+	aic->SetupBehaviorComponent();
 }
 
 AActor* AFolkCharacterBase::GetOccupiedBuildingRefActor()

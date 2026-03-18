@@ -29,26 +29,42 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type endPlayReason) override;
 	virtual void OnPossess(APawn* inPawn) override;
 
+public:
+	void SetupBehaviorComponent();
+
 private:
 	void PerceptionComponentInitialSetup();
 
 	// delegate handler functions
 private:
 	void OnPossessedReinitialization();
-	void OnRoutineCheck() const;
+	void OnRoutineCheck();
+	void OnStartWorking();
 
 	UFUNCTION()
-	void OnPerceptionUpdated(const TArray<AActor*>& UpdatedActors);
+	void OnPerceptionUpdated(const TArray<AActor*>& updatedPerceivedActors);
 
 private:
-	UPROPERTY(EditDefaultsOnly, Category="FolkController")
+	UPROPERTY(EditDefaultsOnly, Category="FolkController - Component")
 	class UFolkMover* moverComponent = nullptr;
+
+	UPROPERTY(EditDefaultsOnly, Category="FolkController - Component")
+	class UFolkBehavior* behaviorComponent = nullptr;
 
 	// Configs
 private:
 	UPROPERTY(Transient)
 	bool bRoutineCheckEnabled = false;
-	
+
 	FTimerHandle onPossessTimerHandle;
 	FTimerHandle onCheckTimerHandle;
+	FTimerHandle onStartWorkTimerHandle;
+
+	// debug
+private:
+	UPROPERTY()
+	TObjectPtr<AActor> hunt = nullptr;
+	
+	UPROPERTY()
+	bool bIsHunting = false;
 };

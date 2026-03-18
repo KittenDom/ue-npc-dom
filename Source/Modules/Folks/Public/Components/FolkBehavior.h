@@ -14,4 +14,7 @@ class FOLKS_API UFolkBehavior : public UActorComponent
 
 public:
 	UFolkBehavior();
+	
+public:
+	void Hunting(AActor* hunt) const;
 };

@@ -26,6 +26,9 @@ public class PeepsTarget : TargetRules
 			"KingdomAdmin",
 			"KingdomAdminUI",
 			"Equipment",
+			"Animal",
+
+			// "FolksAI",
 		});
 	}
 }

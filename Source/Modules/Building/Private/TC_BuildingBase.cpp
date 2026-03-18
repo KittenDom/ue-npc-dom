@@ -223,15 +223,10 @@ void ATC_BuildingBase::OnBuildingAreaBeginOverlap(UPrimitiveComponent* overlappe
 	{
 		if (availEquipItems.Num() > 0 && buildingState == ETC_BuildingState::Ready)
 		{
-			if (ACharacter* folkCharacter = Cast<ACharacter>(otherActor))
-			{
-				ATC_EquipItem* itemToEquip = availEquipItems[0];
-				availEquipItems.Remove(itemToEquip);
-				
-				occupantInterface->GrantEquipItem(itemToEquip);
+			ATC_EquipItem* itemToEquip = availEquipItems[0];
+			availEquipItems.Remove(itemToEquip);
 
-				
-			}
+			occupantInterface->GrantEquipItem(itemToEquip);
 		}
 	}
 
