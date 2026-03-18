@@ -1,0 +1,9 @@
+﻿#include "FolksAI.h"
+
+#define LOCTEXT_NAMESPACE "FFolksAIModule"
+
+DEFINE_LOG_CATEGORY(LogFolksAI)
+
+#undef LOCTEXT_NAMESPACE
+
+IMPLEMENT_MODULE(FFolksAIModule, FolksAI)

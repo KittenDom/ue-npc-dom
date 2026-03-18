@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackboard Inspector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d0f12;
+    --bg1:       #13161b;
+    --bg2:       #1a1e25;
+    --bg3:       #21262f;
+    --border:    #2a3040;
+    --border2:   #3a4358;
+    --text:      #c8d0de;
+    --text2:     #6e7a90;
+    --text3:     #3d4759;
+    --accent:    #4f9cf9;
+
+    --t-bool:    #e06c75;
+    --t-int:     #d19a66;
+    --t-float:   #e5c07b;
+    --t-string:  #98c379;
+    --t-name:    #56b6c2;
+    --t-vector:  #61afef;
+    --t-rotator: #c678dd;
+    --t-object:  #abb2bf;
+    --t-class:   #abb2bf;
+    --t-enum:    #e5c07b;
+    --t-unknown: #4b5263;
+
+    --v-bool-t:  #98c379;
+    --v-bool-f:  #e06c75;
+    --v-num:     #d19a66;
+    --v-str:     #98c379;
+    --v-vec:     #61afef;
+    --v-rot:     #c678dd;
+    --v-obj:     #abb2bf;
+    --v-null:    #4b5263;
+    --v-enum:    #e5c07b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .logo span { color: var(--text2); font-weight: 400; }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-label {
+    color: var(--text3);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--text3); }
+
+  select option { background: var(--bg2); }
+
+  .sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 3px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: background 0.12s, opacity 0.12s;
+    white-space: nowrap;
+  }
+
+  #fetchBtn {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d0f12;
+  }
+  #fetchBtn:hover { opacity: 0.85; }
+  #fetchBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #clearBtn {
+    background: transparent;
+    border-color: var(--border2);
+    color: var(--text2);
+  }
+  #clearBtn:hover { border-color: var(--text2); color: var(--text); }
+
+  /* poll toggle */
+  .poll-wrap { display: flex; align-items: center; gap: 6px; }
+  .poll-wrap input[type="number"] { width: 48px; text-align: center; }
+  #pollToggle {
+    background: transparent;
+    border-color: var(--border2);
+    color: var(--text2);
+  }
+  #pollToggle.active {
+    background: transparent;
+    border-color: #98c379;
+    color: #98c379;
+  }
+
+  /* status bar */
+  #statusBar {
+    font-size: 10px;
+    padding: 5px 20px;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    color: var(--text3);
+    letter-spacing: 0.04em;
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #statusBar.ok   { color: #98c379; }
+  #statusBar.err  { color: var(--t-bool); }
+  #statusBar.busy { color: var(--accent); }
+
+  .ping { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ── Legend ── */
+  #legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 20px;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-badge { font-size: 9px; padding: 1px 5px; border-radius: 2px; font-weight: 600; letter-spacing: 0.06em; }
+
+  /* ── Main grid ── */
+  #main {
+    flex: 1;
+    overflow-x: auto;
+    padding: 16px 20px;
+  }
+
+  #npcGrid {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    min-height: 200px;
+  }
+
+  /* ── NPC column ── */
+  .npc-col {
+    flex: 0 0 280px;
+    background: var(--bg1);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    animation: fadeIn 0.18s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .npc-head {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+  .npc-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .npc-meta {
+    color: var(--text3);
+    font-size: 10px;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .npc-key-count {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 9px;
+    color: var(--text3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1px 5px;
+  }
+
+  /* group header row */
+  .group-row {
+    background: var(--bg);
+    padding: 5px 12px;
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .group-row:first-child { border-top: none; }
+
+  /* key row */
+  .key-row {
+    display: grid;
+    grid-template-columns: 14px 1fr auto;
+    align-items: center;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    min-height: 28px;
+  }
+  .key-row:last-child { border-bottom: none; }
+  .key-row:hover { background: var(--bg2); }
+
+  .type-strip {
+    align-self: stretch;
+    width: 3px;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+
+  .key-inner {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 5px 10px 5px 8px;
+    gap: 8px;
+    overflow: hidden;
+  }
+
+  .key-name {
+    color: var(--text2);
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .key-value {
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 140px;
+  }
+
+  .type-badge {
+    font-size: 9px;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    margin-right: 10px;
+    opacity: 0.85;
+  }
+
+  /* ── Empty / error states ── */
+  .empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text3);
+    font-size: 11px;
+    gap: 6px;
+    padding: 60px 20px;
+  }
+  .empty-icon { font-size: 28px; opacity: 0.3; }
+
+  /* ── Type color map ── */
+  /* applied via JS data-type attr */
+  [data-type="bool"]    { background: var(--t-bool); }
+  [data-type="int"]     { background: var(--t-int); }
+  [data-type="float"]   { background: var(--t-float); }
+  [data-type="string"]  { background: var(--t-string); }
+  [data-type="name"]    { background: var(--t-name); }
+  [data-type="vector"]  { background: var(--t-vector); }
+  [data-type="rotator"] { background: var(--t-rotator); }
+  [data-type="object"]  { background: var(--t-object); }
+  [data-type="class"]   { background: var(--t-class); }
+  [data-type="enum"]    { background: var(--t-enum); }
+  [data-type="unknown"] { background: var(--t-unknown); }
+
+  .val-bool-t  { color: var(--v-bool-t); }
+  .val-bool-f  { color: var(--v-bool-f); }
+  .val-num     { color: var(--v-num); }
+  .val-str     { color: var(--v-str); }
+  .val-vec     { color: var(--v-vec); }
+  .val-rot     { color: var(--v-rot); }
+  .val-obj     { color: var(--v-obj); }
+  .val-null    { color: var(--v-null); font-style: italic; }
+  .val-enum    { color: var(--v-enum); }
+  .val-default { color: var(--text); }
+
+  /* badge colors matching strips */
+  .badge-bool    { background: #2d1a1b; color: var(--t-bool); }
+  .badge-int     { background: #2b1f10; color: var(--t-int); }
+  .badge-float   { background: #2b2410; color: var(--t-float); }
+  .badge-string  { background: #182310; color: var(--t-string); }
+  .badge-name    { background: #102225; color: var(--t-name); }
+  .badge-vector  { background: #102030; color: var(--t-vector); }
+  .badge-rotator { background: #221030; color: var(--t-rotator); }
+  .badge-object  { background: #1e2128; color: var(--t-object); }
+  .badge-class   { background: #1e2128; color: var(--t-class); }
+  .badge-enum    { background: #2b2410; color: var(--t-enum); }
+  .badge-unknown { background: #1a1e25; color: var(--t-unknown); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BB<span>/</span>Inspector</div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">host</span>
+    <input type="text" id="hostInput" value="http://localhost:30010" style="width:190px">
+    <span class="ctrl-label">module</span>
+    <input type="text" id="moduleInput" value="FolksAI" style="width:80px">
+    <span class="ctrl-label">class</span>
+    <input type="text" id="classInput" value="FolksAIDebugSystem" style="width:150px">
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">npc</span>
+    <input type="text" id="fNPC" placeholder="name filter…" style="width:120px">
+    <span class="ctrl-label">tag</span>
+    <input type="text" id="fTag" placeholder="NPC.Folk" style="width:90px">
+    <span class="ctrl-label">key</span>
+    <input type="text" id="fKey" placeholder="key filter…" style="width:100px">
+    <span class="ctrl-label">type</span>
+    <select id="fType" style="width:80px">
+      <option value="">all</option>
+      <option>bool</option><option>int</option><option>float</option>
+      <option>string</option><option>name</option><option>vector</option>
+      <option>rotator</option><option>object</option><option>class</option>
+      <option>enum</option>
+    </select>
+    <span class="ctrl-label">group</span>
+    <input type="text" id="fGroup" placeholder="group…" style="width:80px">
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <button id="fetchBtn" onclick="doFetch()">▶ fetch</button>
+    <button id="clearBtn" onclick="doClear()">clear</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="poll-wrap">
+    <span class="ctrl-label">poll</span>
+    <input type="number" id="pollInterval" value="2" min="1" max="60" style="width:44px">
+    <span class="ctrl-label">s</span>
+    <button id="pollToggle" onclick="togglePoll()">off</button>
+  </div>
+</header>
+
+<div id="statusBar"><span class="ping"></span>&nbsp;ready</div>
+
+<div id="legend">
+  <span class="ctrl-label" style="margin-right:4px">types:</span>
+  <div class="legend-item"><span class="legend-badge badge-bool">bool</span></div>
+  <div class="legend-item"><span class="legend-badge badge-int">int</span></div>
+  <div class="legend-item"><span class="legend-badge badge-float">float</span></div>
+  <div class="legend-item"><span class="legend-badge badge-string">string</span></div>
+  <div class="legend-item"><span class="legend-badge badge-name">name</span></div>
+  <div class="legend-item"><span class="legend-badge badge-vector">vector</span></div>
+  <div class="legend-item"><span class="legend-badge badge-rotator">rotator</span></div>
+  <div class="legend-item"><span class="legend-badge badge-object">object</span></div>
+  <div class="legend-item"><span class="legend-badge badge-class">class</span></div>
+  <div class="legend-item"><span class="legend-badge badge-enum">enum</span></div>
+</div>
+
+<div id="main">
+  <div id="npcGrid">
+    <div class="empty">
+      <div class="empty-icon">◈</div>
+      <div>no data — press fetch or enable auto-poll</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let pollTimer = null;
+
+  function buildPayload() {
+    const mod = document.getElementById('moduleInput').value.trim();
+    const cls = document.getElementById('classInput').value.trim();
+    return {
+      objectPath: `/Script/${mod}.Default__${cls}`,
+      functionName: 'GetAllActiveBlackboardData',
+      parameters: {
+        Filter: {
+          NPCNameSubstring: document.getElementById('fNPC').value.trim(),
+          NPCTag:           document.getElementById('fTag').value.trim(),
+          KeyNameSubstring: document.getElementById('fKey').value.trim(),
+          KeyDataType:      document.getElementById('fType').value.trim(),
+          KeyGroup:         document.getElementById('fGroup').value.trim()
+        }
+      }
+    };
+  }
+
+  function setStatus(msg, cls) {
+    const bar = document.getElementById('statusBar');
+    bar.className = cls || '';
+    bar.innerHTML = `<span class="ping"></span>&nbsp;${msg}`;
+  }
+
+  async function doFetch() {
+    const host = document.getElementById('hostInput').value.trim();
+    const btn  = document.getElementById('fetchBtn');
+    btn.disabled = true;
+    setStatus('fetching…', 'busy');
+
+    try {
+      const res = await fetch(`${host}/remote/object/call`, {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(buildPayload())
+      });
+
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.errorMessage || `HTTP ${res.status}`);
+
+      const raw = json.ReturnValue;
+      if (!raw) throw new Error('empty ReturnValue');
+
+      const data = JSON.parse(raw);
+      if (data.error) throw new Error(data.error);
+
+      render(data.NPCs || []);
+      const t = new Date().toLocaleTimeString();
+      setStatus(`${(data.NPCs||[]).length} npc(s) · ${t}`, 'ok');
+    } catch (e) {
+      setStatus(e.message, 'err');
+      document.getElementById('npcGrid').innerHTML =
+        `<div class="empty"><div class="empty-icon">✕</div><div>${e.message}</div></div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function render(npcs) {
+    const grid = document.getElementById('npcGrid');
+    if (!npcs.length) {
+      grid.innerHTML = '<div class="empty"><div class="empty-icon">◈</div><div>no npcs match the current filter</div></div>';
+      return;
+    }
+    grid.innerHTML = npcs.map(npc => buildCol(npc)).join('');
+  }
+
+  function buildCol(npc) {
+    const keys = npc.Blackboard || [];
+
+    // Group keys — ungrouped keys go under empty string bucket
+    const groups = {};
+    for (const k of keys) {
+      const g = k.group || '';
+      if (!groups[g]) groups[g] = [];
+      groups[g].push(k);
+    }
+
+    let rows = '';
+    for (const [group, gkeys] of Object.entries(groups)) {
+      if (group) rows += `<div class="group-row">${esc(group)}</div>`;
+      for (const k of gkeys) rows += buildRow(k);
+    }
+
+    return `
+    <div class="npc-col">
+      <div class="npc-head">
+        <div class="npc-name" title="${esc(npc.NPC)}">${esc(npc.NPC)}</div>
+        <div class="npc-meta" title="${esc(npc.Controller)}">${esc(npc.Controller)}</div>
+        <div class="npc-meta">${esc(npc.BBAsset)}</div>
+        <span class="npc-key-count">${keys.length} key${keys.length !== 1 ? 's' : ''}</span>
+      </div>
+      ${rows}
+    </div>`;
+  }
+
+  function buildRow(k) {
+    const type  = (k.type || 'unknown').toLowerCase();
+    const badge = `<span class="type-badge badge-${type}">${type}</span>`;
+    const val   = formatValue(k.type, k.value);
+    return `
+    <div class="key-row">
+      <div class="type-strip" data-type="${type}"></div>
+      <div class="key-inner">
+        <span class="key-name" title="${esc(k.key)}">${esc(k.key)}</span>
+        <span class="key-value ${valClass(k.type, k.value)}" title="${esc(k.value)}">${val}</span>
+      </div>
+      ${badge}
+    </div>`;
+  }
+
+  function valClass(type, val) {
+    if (!type) return 'val-null';
+    const t = type.toLowerCase();
+    if (t === 'bool')    return val === 'true' ? 'val-bool-t' : 'val-bool-f';
+    if (t === 'int' || t === 'float') return 'val-num';
+    if (t === 'string')  return 'val-str';
+    if (t === 'name')    return 'val-str';
+    if (t === 'vector')  return 'val-vec';
+    if (t === 'rotator') return 'val-rot';
+    if (t === 'object' || t === 'class') return val === 'null' ? 'val-null' : 'val-obj';
+    if (t === 'enum')    return 'val-enum';
+    return 'val-default';
+  }
+
+  function formatValue(type, val) {
+    if (val === null || val === undefined || val === 'null') return 'null';
+    return esc(String(val));
+  }
+
+  function esc(s) {
+    if (!s) return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function doClear() {
+    document.getElementById('npcGrid').innerHTML =
+      '<div class="empty"><div class="empty-icon">◈</div><div>cleared</div></div>';
+    setStatus('cleared');
+  }
+
+  function togglePoll() {
+    const btn = document.getElementById('pollToggle');
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      btn.textContent = 'off';
+      btn.classList.remove('active');
+      setStatus('poll stopped');
+    } else {
+      const secs = Math.max(1, parseInt(document.getElementById('pollInterval').value, 10) || 2);
+      btn.textContent = `on · ${secs}s`;
+      btn.classList.add('active');
+      doFetch();
+      pollTimer = setInterval(doFetch, secs * 1000);
+    }
+  }
+
+  // Enter key on any filter input triggers fetch
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') doFetch(); });
+  });
+</script>
+</body>
+</html>

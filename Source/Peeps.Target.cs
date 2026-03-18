@@ -28,7 +28,7 @@ public class PeepsTarget : TargetRules
 			"Equipment",
 			"Animal",
 
-			// "FolksAI",
+			"FolksAI",
 		});
 	}
 }

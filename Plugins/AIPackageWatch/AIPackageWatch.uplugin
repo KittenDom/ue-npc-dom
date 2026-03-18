@@ -1,0 +1,23 @@
+﻿{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "AIPackageWatch",
+	"Description": "Plugin to get visualization for AI related things through UE editor from a packaged project with Remote Control plugin.",
+	"Category": "Other",
+	"CreatedBy": "subajat1",
+	"CreatedByURL": "",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "AIPackageWatch",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	]
+}
