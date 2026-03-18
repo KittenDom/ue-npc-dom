@@ -30,3 +30,27 @@ public:
 	UPROPERTY(BlueprintReadWrite, Category="Filter")
 	FString KeyGroup;
 };
+
+USTRUCT(BlueprintType)
+struct FFolksAIBlackboardSetter
+{
+	GENERATED_BODY()
+
+public:
+	// Exact pawn name or AIController name to target
+	UPROPERTY(BlueprintReadWrite, Category="Debug")
+	FString NPCName;
+
+	// Exact blackboard key name
+	UPROPERTY(BlueprintReadWrite, Category="Debug")
+	FString KeyName;
+
+	// The value as a string — interpreted based on the actual key type
+	// bool:   "true" / "false"
+	// int:    "42"
+	// float:  "3.14"
+	// string: any string
+	// name:   any name string
+	UPROPERTY(BlueprintReadWrite, Category="Debug")
+	FString Value;
+};

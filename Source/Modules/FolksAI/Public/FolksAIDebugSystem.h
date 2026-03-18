@@ -24,8 +24,12 @@ public:
 	FString GetPulseAIDebugSystem();
 
 	UFUNCTION(BlueprintCallable, Category="AI Debug", meta=(ReturnDisplayName="Result"))
-	FString GetAllActiveBlackboardData(struct FFolksAIDebugFilter Filter);
-	
+	FString GetAllActiveBlackboardData(struct FFolksAIDebugFilter params);
+
+	UFUNCTION(BlueprintCallable, Category="AI Debug")
+	FString SetBlackboardValue(struct FFolksAIBlackboardSetter params);
+
+public:
 	static bool ResolveKeyValue(
 		const class UBlackboardComponent* bbCmp,
 		const struct FBlackboardEntry& bbEntry,

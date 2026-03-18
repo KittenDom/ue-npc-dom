@@ -51,129 +51,297 @@ FString UFolksAIDebugSystem::GetPulseAIDebugSystem()
 	return TEXT("Pulse");
 }
 
-FString UFolksAIDebugSystem::GetAllActiveBlackboardData(FFolksAIDebugFilter Filter)
+FString UFolksAIDebugSystem::GetAllActiveBlackboardData(FFolksAIDebugFilter params)
 {
 	UE_LOG(LogFolksAI, Warning, TEXT("=== %hs called. this=%p LiveInstance=%p GameInstance=%p"), __FUNCTION__, this, liveInstance, GetGameInstance());
 
-	// Remote Control calls the CDO — GetGameInstance() is null on CDO -> Redirect to the live instance which has a real world
+	// CDO redirect
 	if (!GetGameInstance())
 	{
-		UE_LOG(LogFolksAI, Warning, TEXT("=== %hs: CDO path hit. LiveInstance=%p"), __FUNCTION__, liveInstance);
 		if (liveInstance)
 		{
-			UE_LOG(LogFolksAI, Warning, TEXT("=== %hs: Redirecting to LiveInstance=%p"), __FUNCTION__, liveInstance);
-			return liveInstance->GetAllActiveBlackboardData(Filter);
+			return liveInstance->GetAllActiveBlackboardData(params);
 		}
 		return TEXT("{\"error\": \"Live instance not ready\"}");
 	}
 
 	UWorld* world = GetWorld();
-	UE_LOG(LogFolksAI, Warning, TEXT("=== Live instance path. World=%p"), world);
 	if (!world)
 	{
 		return TEXT("{\"error\": \"No world\"}");
 	}
 
-	TSharedPtr<FJsonObject> RootObj = MakeShared<FJsonObject>();
-	TArray<TSharedPtr<FJsonValue>> NPCArray;
+	TSharedPtr<FJsonObject> rootObj = MakeShared<FJsonObject>();
+	TArray<TSharedPtr<FJsonValue>> npcArray;
 
 	// Iterate pawns — more reliable than AIController iteration
-	TArray<AActor*> Pawns;
-	UGameplayStatics::GetAllActorsOfClass(world, APawn::StaticClass(), Pawns);
+	TArray<AActor*> pawns;
+	UGameplayStatics::GetAllActorsOfClass(world, APawn::StaticClass(), pawns);
 
-	for (AActor* Actor : Pawns)
+	for (AActor* pawnActor : pawns)
 	{
-		APawn* Pawn = Cast<APawn>(Actor);
-		if (!Pawn)
+		APawn* pawn = Cast<APawn>(pawnActor);
+		if (!pawn)
+		{
 			continue;
+		}
 
-		AAIController* AIC = Cast<AAIController>(Pawn->GetController());
-		if (!AIC)
+		AAIController* aic = Cast<AAIController>(pawn->GetController());
+		if (!aic)
+		{
 			continue;
+		}
 
 		// --- NPC name filter (pawn name OR controller name) ---
-		if (!Filter.NPCNameSubstring.IsEmpty())
+		if (!params.NPCNameSubstring.IsEmpty())
 		{
-			const bool bPawnMatch = Pawn->GetName().Contains(
-				Filter.NPCNameSubstring, ESearchCase::IgnoreCase);
-			const bool bControllerMatch = AIC->GetName().Contains(
-				Filter.NPCNameSubstring, ESearchCase::IgnoreCase);
+			const bool bPawnMatch = pawn->GetName().Contains(params.NPCNameSubstring, ESearchCase::IgnoreCase);
+			const bool bControllerMatch = aic->GetName().Contains(params.NPCNameSubstring, ESearchCase::IgnoreCase);
 			if (!bPawnMatch && !bControllerMatch)
+			{
 				continue;
+			}
 		}
 
 		// --- NPC tag filter ---
-		if (!Filter.NPCTag.IsEmpty())
+		if (!params.NPCTag.IsEmpty())
 		{
-			const FGameplayTag Tag = FGameplayTag::RequestGameplayTag(FName(*Filter.NPCTag), false);
-			if (Tag.IsValid())
+			const FGameplayTag tag = FGameplayTag::RequestGameplayTag(FName(*params.NPCTag), false);
+			if (tag.IsValid())
 			{
-				IGameplayTagAssetInterface* TagInterface = Cast<IGameplayTagAssetInterface>(Pawn);
-				if (!TagInterface || !TagInterface->HasMatchingGameplayTag(Tag))
+				const IGameplayTagAssetInterface* tagInterface = Cast<IGameplayTagAssetInterface>(pawn);
+				if (!tagInterface || !tagInterface->HasMatchingGameplayTag(tag))
 				{
 					continue;
 				}
 			}
 		}
 
-		UBlackboardComponent* BB = AIC->GetBlackboardComponent();
-		if (!BB)
-			continue;
-
-		const UBlackboardData* BBAsset = BB->GetBlackboardAsset();
-		if (!BBAsset)
-			continue;
-
-		// --- Build per-NPC object ---
-		TSharedPtr<FJsonObject> NPCObj = MakeShared<FJsonObject>();
-		NPCObj->SetStringField(TEXT("NPC"), Pawn->GetName());
-		NPCObj->SetStringField(TEXT("Controller"), AIC->GetName());
-		NPCObj->SetStringField(TEXT("BBAsset"), BBAsset->GetName());
-
-		TArray<TSharedPtr<FJsonValue>> KeyArray;
-
-		// Walk the full key list including parent BB assets
-		const UBlackboardData* CurrentBBAsset = BBAsset;
-		while (CurrentBBAsset)
+		UBlackboardComponent* bb = aic->GetBlackboardComponent();
+		if (!bb)
 		{
-			for (const FBlackboardEntry& Entry : CurrentBBAsset->Keys)
-			{
-				FString TypeStr, ValueStr, GroupStr;
-				if (!ResolveKeyValue(BB, Entry, Filter, TypeStr, ValueStr, GroupStr))
-					continue;
-
-				TSharedPtr<FJsonObject> KeyObj = MakeShared<FJsonObject>();
-				KeyObj->SetStringField(TEXT("key"), Entry.EntryName.ToString());
-				KeyObj->SetStringField(TEXT("type"), TypeStr);
-				KeyObj->SetStringField(TEXT("value"), ValueStr);
-				if (!GroupStr.IsEmpty())
-					KeyObj->SetStringField(TEXT("group"), GroupStr);
-
-				KeyArray.Add(MakeShared<FJsonValueObject>(KeyObj));
-			}
-			// Walk up parent blackboard asset chain
-			CurrentBBAsset = CurrentBBAsset->Parent;
+			continue;
 		}
 
-		NPCObj->SetArrayField(TEXT("Blackboard"), KeyArray);
-		NPCArray.Add(MakeShared<FJsonValueObject>(NPCObj));
+		const UBlackboardData* bbAsset = bb->GetBlackboardAsset();
+		if (!bbAsset)
+		{
+			continue;
+		}
+
+		// --- Build per-NPC object ---
+		TSharedPtr<FJsonObject> npcObj = MakeShared<FJsonObject>();
+		npcObj->SetStringField(TEXT("NPC"), pawn->GetName());
+		npcObj->SetStringField(TEXT("Controller"), aic->GetName());
+		npcObj->SetStringField(TEXT("BBAsset"), bbAsset->GetName());
+
+		TArray<TSharedPtr<FJsonValue>> keyArray;
+
+		// Walk the full key list including parent BB assets
+		const UBlackboardData* currentBBAsset = bbAsset;
+		while (currentBBAsset)
+		{
+			for (const FBlackboardEntry& entry : currentBBAsset->Keys)
+			{
+				FString typeStr, valueStr, groupStr;
+				if (!ResolveKeyValue(bb, entry, params, typeStr, valueStr, groupStr))
+				{
+					continue;
+				}
+
+				TSharedPtr<FJsonObject> keyObj = MakeShared<FJsonObject>();
+				keyObj->SetStringField(TEXT("key"), entry.EntryName.ToString());
+				keyObj->SetStringField(TEXT("type"), typeStr);
+				keyObj->SetStringField(TEXT("value"), valueStr);
+
+				if (!groupStr.IsEmpty())
+				{
+					keyObj->SetStringField(TEXT("group"), groupStr);
+				}
+
+				keyArray.Add(MakeShared<FJsonValueObject>(keyObj));
+			}
+
+			currentBBAsset = currentBBAsset->Parent; // Walk up parent blackboard asset chain
+		}
+
+		npcObj->SetArrayField(TEXT("Blackboard"), keyArray);
+		npcArray.Add(MakeShared<FJsonValueObject>(npcObj));
 	}
 
-	RootObj->SetArrayField(TEXT("NPCs"), NPCArray);
+	rootObj->SetArrayField(TEXT("NPCs"), npcArray);
 
 	// Echo back the active filters for traceability
-	TSharedPtr<FJsonObject> FilterObj = MakeShared<FJsonObject>();
-	FilterObj->SetStringField(TEXT("NPCNameSubstring"), Filter.NPCNameSubstring);
-	FilterObj->SetStringField(TEXT("NPCTag"), Filter.NPCTag);
-	FilterObj->SetStringField(TEXT("KeyNameSubstring"), Filter.KeyNameSubstring);
-	FilterObj->SetStringField(TEXT("KeyDataType"), Filter.KeyDataType);
-	FilterObj->SetStringField(TEXT("KeyGroup"), Filter.KeyGroup);
-	RootObj->SetObjectField(TEXT("ActiveFilters"), FilterObj);
+	TSharedPtr<FJsonObject> filterObj = MakeShared<FJsonObject>();
+	filterObj->SetStringField(TEXT("NPCNameSubstring"), params.NPCNameSubstring);
+	filterObj->SetStringField(TEXT("NPCTag"), params.NPCTag);
+	filterObj->SetStringField(TEXT("KeyNameSubstring"), params.KeyNameSubstring);
+	filterObj->SetStringField(TEXT("KeyDataType"), params.KeyDataType);
+	filterObj->SetStringField(TEXT("KeyGroup"), params.KeyGroup);
+	rootObj->SetObjectField(TEXT("ActiveFilters"), filterObj);
 
-	FString Output;
-	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
-	FJsonSerializer::Serialize(RootObj.ToSharedRef(), Writer);
-	return Output;
+	FString output;
+	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&output);
+	FJsonSerializer::Serialize(rootObj.ToSharedRef(), Writer);
+	return output;
+}
+
+FString UFolksAIDebugSystem::SetBlackboardValue(const FFolksAIBlackboardSetter params)
+{
+	UE_LOG(LogFolksAI, Warning, TEXT("=== %hs called. this=%p LiveInstance=%p GameInstance=%p"), __FUNCTION__, this, liveInstance, GetGameInstance());
+
+	// CDO redirect
+	if (!GetGameInstance())
+	{
+		if (liveInstance)
+		{
+			return liveInstance->SetBlackboardValue(params);
+		}
+		return TEXT("{\"error\": \"Live instance not ready\"}");
+	}
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return TEXT("{\"error\": \"No world\"}");
+	}
+
+	if (params.NPCName.IsEmpty() || params.KeyName.IsEmpty())
+	{
+		return TEXT("{\"error\": \"NPCName and KeyName are required\"}");
+	}
+
+	// Find the target pawn
+	UBlackboardComponent* bbCmp = nullptr;
+	FString FoundAs = TEXT("");
+
+	TArray<AActor*> Pawns;
+	UGameplayStatics::GetAllActorsOfClass(World, APawn::StaticClass(), Pawns);
+
+	for (AActor* Actor : Pawns)
+	{
+		APawn* Pawn = Cast<APawn>(Actor);
+		if (!Pawn)
+		{
+			continue;
+		}
+
+		AAIController* AIC = Cast<AAIController>(Pawn->GetController());
+		if (!AIC)
+		{
+			continue;
+		}
+
+		const bool bMatchPawn = Pawn->GetName().Equals(params.NPCName, ESearchCase::IgnoreCase);
+		const bool bMatchAIC = AIC->GetName().Equals(params.NPCName, ESearchCase::IgnoreCase);
+		if (!bMatchPawn && !bMatchAIC)
+		{
+			continue;
+		}
+
+		bbCmp = AIC->GetBlackboardComponent();
+		FoundAs = Pawn->GetName();
+		break;
+	}
+
+	if (!bbCmp)
+	{
+		return FString::Printf(TEXT("{\"error\": \"NPC '%s' not found or has no blackboard\"}"), *params.NPCName);
+	}
+
+	const UBlackboardData* bbAsset = bbCmp->GetBlackboardAsset();
+	if (!bbAsset)
+	{
+		return TEXT("{\"error\": \"Blackboard has no asset\"}");
+	}
+
+	const FName keyName(*params.KeyName);
+	const FBlackboardEntry* entry = nullptr;
+
+	// Walk parent chain
+	const UBlackboardData* currentBBData = bbAsset;
+	while (currentBBData && !entry)
+	{
+		for (const FBlackboardEntry& e : currentBBData->Keys)
+		{
+			if (e.EntryName == keyName)
+			{
+				entry = &e;
+				break;
+			}
+		}
+		currentBBData = currentBBData->Parent;
+	}
+
+	if (!entry)
+	{
+		return FString::Printf(TEXT("{\"error\": \"Key '%s' not found in blackboard\"}"), *params.KeyName);
+	}
+
+	if (!entry->KeyType)
+	{
+		return TEXT("{\"error\": \"Key has no type\"}");
+	}
+
+	const UClass* keyTypeClass = entry->KeyType->GetClass();
+
+	// [--- Apply value by type ---] Only primitives supported — no object/class/enum (those need asset references)
+
+	if (keyTypeClass == UBlackboardKeyType_Bool::StaticClass())
+	{
+		const bool bVal = params.Value.TrimStartAndEnd().ToLower() == TEXT("true");
+		bbCmp->SetValueAsBool(keyName, bVal);
+	}
+	else if (keyTypeClass == UBlackboardKeyType_Int::StaticClass())
+	{
+		if (!params.Value.IsNumeric())
+			return TEXT("{\"error\": \"Value is not a valid integer\"}");
+		bbCmp->SetValueAsInt(keyName, FCString::Atoi(*params.Value));
+	}
+	else if (keyTypeClass == UBlackboardKeyType_Float::StaticClass())
+	{
+		if (!params.Value.IsNumeric())
+			return TEXT("{\"error\": \"Value is not a valid float\"}");
+		bbCmp->SetValueAsFloat(keyName, FCString::Atof(*params.Value));
+	}
+	else if (keyTypeClass == UBlackboardKeyType_String::StaticClass())
+	{
+		bbCmp->SetValueAsString(keyName, params.Value);
+	}
+	else if (keyTypeClass == UBlackboardKeyType_Name::StaticClass())
+	{
+		bbCmp->SetValueAsName(keyName, FName(*params.Value));
+	}
+	else if (keyTypeClass == UBlackboardKeyType_Vector::StaticClass())
+	{
+		FVector vec = FVector::ZeroVector;
+		if (params.Value.Contains(TEXT("X=")))
+		{
+			FVector::FReal X = 0, Y = 0, Z = 0;
+			FParse::Value(*params.Value, TEXT("X="), X);
+			FParse::Value(*params.Value, TEXT("Y="), Y);
+			FParse::Value(*params.Value, TEXT("Z="), Z);
+			vec = FVector(X, Y, Z);
+		}
+		else
+		{
+			TArray<FString> vecParts;
+			params.Value.ParseIntoArray(vecParts, TEXT(","));
+			if (vecParts.Num() >= 3)
+			{
+				vec = FVector(FCString::Atof(*vecParts[0]),
+				              FCString::Atof(*vecParts[1]),
+				              FCString::Atof(*vecParts[2]));
+			}
+		}
+		bbCmp->SetValueAsVector(keyName, vec);
+	}
+	else
+	{
+		return FString::Printf(TEXT("{\"error\": \"Type '%s' is not supported for remote set\"}"), *entry->KeyType->GetClass()->GetName());
+	}
+
+	return FString::Printf(TEXT("{\"ok\": true, \"NPC\": \"%s\", \"key\": \"%s\", \"value\": \"%s\"}"), *FoundAs, *params.KeyName, *params.Value);
 }
 
 bool UFolksAIDebugSystem::ResolveKeyValue(const UBlackboardComponent* bbCmp, const FBlackboardEntry& bbEntry, const FFolksAIDebugFilter& filter, FString& outTypeStr, FString& outValueStr, FString& outGroupStr)
@@ -238,8 +406,7 @@ bool UFolksAIDebugSystem::ResolveKeyValue(const UBlackboardComponent* bbCmp, con
 	}
 
 #if WITH_EDITORONLY_DATA
-	// --- Group ---
-	// FBlackboardEntry stores the category in EntryCategory (an FName)
+	// [--- Group ---] FBlackboardEntry stores the category in EntryCategory (an FName)
 	outGroupStr = bbEntry.EntryCategory.IsNone()
 		? TEXT("")
 		: bbEntry.EntryCategory.ToString();
@@ -313,39 +480,39 @@ bool UFolksAIDebugSystem::ResolveKeyValue(const UBlackboardComponent* bbCmp, con
 	else if (keyTypeClass == UBlackboardKeyType_Enum::StaticClass())
 	{
 		// Blueprint enum — UBlackboardKeyType_Enum holds a UEnum* we can reflect on
-		const UBlackboardKeyType_Enum* EnumKeyType = Cast<UBlackboardKeyType_Enum>(bbEntry.KeyType);
+		const UBlackboardKeyType_Enum* enumKeyType = Cast<UBlackboardKeyType_Enum>(bbEntry.KeyType);
 
-		const uint8 RawValue = bbCmp->GetValueAsEnum(keyName);
+		const uint8 rawValue = bbCmp->GetValueAsEnum(keyName);
 
-		if (EnumKeyType && EnumKeyType->EnumType)
+		if (enumKeyType && enumKeyType->EnumType)
 		{
 			// GetDisplayNameTextByValue gives the clean display name (respects UMETA DisplayName)
 			outValueStr = FString::Printf(
 				TEXT("%s (%d)"),
-				*EnumKeyType->EnumType->GetDisplayNameTextByValue((int64)RawValue).ToString(),
-				RawValue);
+				*enumKeyType->EnumType->GetDisplayNameTextByValue((int64)rawValue).ToString(),
+				rawValue);
 		}
 		else
 		{
-			outValueStr = FString::FromInt(RawValue);
+			outValueStr = FString::FromInt(rawValue);
 		}
 	}
 	else if (keyTypeClass == UBlackboardKeyType_NativeEnum::StaticClass())
 	{
 		// C++ native enum — UBlackboardKeyType_NativeEnum holds EnumType UEnum*
-		const UBlackboardKeyType_NativeEnum* NativeEnumKeyType = Cast<UBlackboardKeyType_NativeEnum>(bbEntry.KeyType);
-		const uint8 RawValue = bbCmp->GetValueAsEnum(keyName);
+		const UBlackboardKeyType_NativeEnum* nativeEnumKeyType = Cast<UBlackboardKeyType_NativeEnum>(bbEntry.KeyType);
+		const uint8 rawValue = bbCmp->GetValueAsEnum(keyName);
 
-		if (NativeEnumKeyType && NativeEnumKeyType->EnumType)
+		if (nativeEnumKeyType && nativeEnumKeyType->EnumType)
 		{
 			outValueStr = FString::Printf(
 				TEXT("%s (%d)"),
-				*NativeEnumKeyType->EnumType->GetDisplayNameTextByValue((int64)RawValue).ToString(),
-				RawValue);
+				*nativeEnumKeyType->EnumType->GetDisplayNameTextByValue((int64)rawValue).ToString(),
+				rawValue);
 		}
 		else
 		{
-			outValueStr = FString::FromInt(RawValue);
+			outValueStr = FString::FromInt(rawValue);
 		}
 	}
 	else
