@@ -19,6 +19,8 @@ public class PeepsTarget : TargetRules
 		ExtraModuleNames.AddRange(new string[]
 		{
 			"Folks",
+			"FolksAI",
+			"FolksLifeSim",
 			"GenericInteractivity",
 			"GenericInteractivityUI",
 			"Building",
@@ -27,8 +29,6 @@ public class PeepsTarget : TargetRules
 			"KingdomAdminUI",
 			"Equipment",
 			"Animal",
-
-			"FolksAI",
 		});
 	}
 }
