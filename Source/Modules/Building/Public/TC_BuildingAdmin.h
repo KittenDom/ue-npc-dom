@@ -14,6 +14,10 @@ UCLASS()
 class BUILDING_API UTC_BuildingAdmin : public UWorldSubsystem
 {
 	GENERATED_BODY()
+	
+public:
+	// void RegisterBuilding(UBuildingCommandComponent* Building);
+	// void UnregisterBuilding(UBuildingCommandComponent* Building);
 
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FTC_BuildingUIVisibilityChanged, const ATC_BuildingBase* building, const bool bVisible);

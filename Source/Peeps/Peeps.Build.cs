@@ -11,9 +11,14 @@ public class Peeps : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
 			"Core",
 			"CoreUObject",
 			"Engine",
+			"GameplayAbilities",
 			"InputCore",
 			"EnhancedInput",
 			"AIModule",
@@ -23,9 +28,8 @@ public class Peeps : ModuleRules
 			"Slate",
 
 			"GenericInteractivity",
+			"Fishing",
 		});
-
-		PrivateDependencyModuleNames.AddRange(new string[] { });
 
 		PublicIncludePaths.AddRange(new string[]
 		{

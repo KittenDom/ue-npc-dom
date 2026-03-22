@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blackboard Setter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0d0f12;
+    --bg1:       #13161b;
+    --bg2:       #1a1e25;
+    --bg3:       #21262f;
+    --border:    #2a3040;
+    --border2:   #3a4358;
+    --text:      #c8d0de;
+    --text2:     #6e7a90;
+    --text3:     #3d4759;
+    --accent:    #4f9cf9;
+
+    --t-bool:    #e06c75;
+    --t-int:     #d19a66;
+    --t-float:   #e5c07b;
+    --t-string:  #98c379;
+    --t-name:    #56b6c2;
+    --t-vector:  #61afef;
+    --t-rotator: #c678dd;
+    --t-object:  #abb2bf;
+    --t-enum:    #e5c07b;
+    --t-unknown: #4b5263;
+
+    --ok:   #98c379;
+    --err:  #e06c75;
+    --warn: #e5c07b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .logo span { color: var(--text2); font-weight: 400; }
+
+  .sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .ctrl-label {
+    color: var(--text3);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  input[type="text"], input[type="number"], select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  select:focus { border-color: var(--accent); }
+  input[type="text"]::placeholder { color: var(--text3); }
+  select option { background: var(--bg2); }
+
+  button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 14px;
+    border-radius: 3px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: background 0.12s, opacity 0.12s;
+    white-space: nowrap;
+  }
+
+  /* ── Status bar ── */
+  #statusBar {
+    font-size: 10px;
+    padding: 5px 20px;
+    background: var(--bg1);
+    border-bottom: 1px solid var(--border);
+    color: var(--text3);
+    letter-spacing: 0.04em;
+    min-height: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #statusBar.ok  { color: var(--ok); }
+  #statusBar.err { color: var(--err); }
+  #statusBar.busy { color: var(--accent); }
+  .ping { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* ── Body layout: form left, log right ── */
+  #body {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: 0;
+  }
+
+  /* ── Setter panel ── */
+  #setterPanel {
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .panel-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    padding: 10px 16px 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg1);
+  }
+
+  .field-group {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .field-row input[type="text"],
+  .field-row select {
+    width: 100%;
+  }
+
+  .field-hint {
+    font-size: 10px;
+    color: var(--text3);
+    line-height: 1.5;
+    padding: 0 2px;
+  }
+
+  /* type selector row */
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .type-btn {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 5px 0;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+    text-align: center;
+  }
+  .type-btn:hover { border-color: var(--border2); color: var(--text); }
+  .type-btn.selected { border-color: currentColor; }
+
+  .type-btn[data-t="bool"]    { --tc: var(--t-bool); }
+  .type-btn[data-t="int"]     { --tc: var(--t-int); }
+  .type-btn[data-t="float"]   { --tc: var(--t-float); }
+  .type-btn[data-t="string"]  { --tc: var(--t-string); }
+  .type-btn[data-t="name"]    { --tc: var(--t-name); }
+  .type-btn[data-t="vector"]  { --tc: var(--t-vector); }
+
+  .type-btn.selected { color: var(--tc); border-color: var(--tc); background: var(--bg3); }
+
+  /* vector sub-fields */
+  .vector-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .vector-fields input { width: 100%; }
+  .vector-axis-label {
+    font-size: 9px;
+    color: var(--text3);
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  /* bool toggle */
+  .bool-toggle {
+    display: flex;
+    gap: 6px;
+  }
+  .bool-opt {
+    flex: 1;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 0;
+    border-radius: 3px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.12s;
+  }
+  .bool-opt:hover { border-color: var(--border2); }
+  .bool-opt.sel-true  { color: var(--ok);  border-color: var(--ok);  background: var(--bg3); }
+  .bool-opt.sel-false { color: var(--err); border-color: var(--err); background: var(--bg3); }
+
+  /* submit */
+  #submitBtn {
+    margin: 14px 16px;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d0f12;
+    width: calc(100% - 32px);
+    padding: 8px 0;
+    font-size: 12px;
+  }
+  #submitBtn:hover { opacity: 0.85; }
+  #submitBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Log panel ── */
+  #logPanel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .log-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px 6px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg1);
+    flex-shrink: 0;
+  }
+
+  .log-header-left {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #logCount {
+    font-size: 9px;
+    color: var(--text3);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1px 5px;
+  }
+
+  #clearLogBtn {
+    background: transparent;
+    border-color: var(--border2);
+    color: var(--text2);
+    font-size: 10px;
+    padding: 3px 10px;
+  }
+  #clearLogBtn:hover { border-color: var(--text2); color: var(--text); }
+
+  #logList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+
+  .log-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text3);
+    font-size: 11px;
+    gap: 6px;
+    padding: 60px 20px;
+    text-align: center;
+  }
+  .log-empty-icon { font-size: 24px; opacity: 0.25; }
+
+  /* log entry */
+  .log-entry {
+    display: grid;
+    grid-template-columns: 56px 3px 1fr;
+    align-items: stretch;
+    border-bottom: 1px solid var(--border);
+    animation: slideIn 0.15s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+  .log-entry:last-child { border-bottom: none; }
+  .log-entry:hover { background: var(--bg2); }
+
+  .log-time {
+    font-size: 9px;
+    color: var(--text3);
+    padding: 10px 8px;
+    text-align: right;
+    line-height: 1.4;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .log-strip { width: 3px; flex-shrink: 0; }
+  .log-strip.ok  { background: var(--ok); }
+  .log-strip.err { background: var(--err); }
+
+  .log-body {
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .log-npc {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  .log-key-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .log-key { color: var(--text2); font-size: 11px; }
+
+  .log-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .log-arrow { color: var(--text3); font-size: 10px; }
+
+  .log-val-old { color: var(--text3); font-size: 11px; text-decoration: line-through; }
+  .log-val-new { font-size: 11px; font-weight: 500; }
+
+  .log-err-msg { color: var(--err); font-size: 10px; }
+
+  /* badge + value colors — reuse inspector palette */
+  .bc-bool    { background: #2d1a1b; color: var(--t-bool); }
+  .bc-int     { background: #2b1f10; color: var(--t-int); }
+  .bc-float   { background: #2b2410; color: var(--t-float); }
+  .bc-string  { background: #182310; color: var(--t-string); }
+  .bc-name    { background: #102225; color: var(--t-name); }
+  .bc-vector  { background: #102030; color: var(--t-vector); }
+
+  .vc-bool-true  { color: var(--ok); }
+  .vc-bool-false { color: var(--err); }
+  .vc-int,
+  .vc-float  { color: var(--t-float); }
+  .vc-string,
+  .vc-name   { color: var(--t-string); }
+  .vc-vector { color: var(--t-vector); }
+  .vc-default { color: var(--text); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BB<span>/</span>Setter</div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <span class="ctrl-label">host</span>
+    <input type="text" id="hostInput" value="http://localhost:30010" style="width:190px">
+    <span class="ctrl-label">module</span>
+    <input type="text" id="moduleInput" value="FolksAI" style="width:80px">
+    <span class="ctrl-label">class</span>
+    <input type="text" id="classInput" value="FolksAIDebugSystem" style="width:150px">
+  </div>
+</header>
+
+<div id="statusBar"><span class="ping"></span>&nbsp;ready</div>
+
+<div id="body">
+
+  <!-- ── Setter panel ── -->
+  <div id="setterPanel">
+    <div class="panel-label">set blackboard value</div>
+
+    <div class="field-group">
+      <div class="field-row">
+        <div class="field-label">npc name</div>
+        <input type="text" id="fNPC" placeholder="exact pawn or controller name…">
+      </div>
+      <div class="field-row">
+        <div class="field-label">key name</div>
+        <input type="text" id="fKey" placeholder="exact blackboard key name…">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label" style="margin-bottom:2px">data type</div>
+      <div class="type-grid">
+        <button class="type-btn selected" data-t="bool"   onclick="selectType('bool')">bool</button>
+        <button class="type-btn"          data-t="int"    onclick="selectType('int')">int</button>
+        <button class="type-btn"          data-t="float"  onclick="selectType('float')">float</button>
+        <button class="type-btn"          data-t="string" onclick="selectType('string')">string</button>
+        <button class="type-btn"          data-t="name"   onclick="selectType('name')">name</button>
+        <button class="type-btn"          data-t="vector" onclick="selectType('vector')">vector</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label" style="margin-bottom:4px">value</div>
+
+      <!-- bool -->
+      <div id="input-bool">
+        <div class="bool-toggle">
+          <button class="bool-opt sel-true"  id="boolTrue"  onclick="selectBool(true)">true</button>
+          <button class="bool-opt"           id="boolFalse" onclick="selectBool(false)">false</button>
+        </div>
+      </div>
+
+      <!-- int -->
+      <div id="input-int" style="display:none">
+        <input type="number" id="valInt" value="0" step="1" style="width:100%">
+      </div>
+
+      <!-- float -->
+      <div id="input-float" style="display:none">
+        <input type="number" id="valFloat" value="0.0" step="0.1" style="width:100%">
+      </div>
+
+      <!-- string -->
+      <div id="input-string" style="display:none">
+        <input type="text" id="valString" placeholder="string value…" style="width:100%">
+      </div>
+
+      <!-- name -->
+      <div id="input-name" style="display:none">
+        <input type="text" id="valName" placeholder="FName value…" style="width:100%">
+      </div>
+
+      <!-- vector -->
+      <div id="input-vector" style="display:none">
+        <div class="vector-fields">
+          <div>
+            <input type="number" id="valVX" value="0" step="1" style="width:100%">
+            <div class="vector-axis-label">X</div>
+          </div>
+          <div>
+            <input type="number" id="valVY" value="0" step="1" style="width:100%">
+            <div class="vector-axis-label">Y</div>
+          </div>
+          <div>
+            <input type="number" id="valVZ" value="0" step="1" style="width:100%">
+            <div class="vector-axis-label">Z</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-hint" id="typeHint">sends "true" or "false"</div>
+    </div>
+
+    <!-- preview -->
+    <div class="field-group" style="gap:4px">
+      <div class="field-label">preview</div>
+      <div id="previewBox" style="color:var(--text2);font-size:11px;line-height:1.7;word-break:break-all"></div>
+    </div>
+
+    <button id="submitBtn" onclick="doSet()">▶ set value</button>
+  </div>
+
+  <!-- ── Log panel ── -->
+  <div id="logPanel">
+    <div class="log-header">
+      <div class="log-header-left">
+        change history
+        <span id="logCount">0</span>
+      </div>
+      <button id="clearLogBtn" onclick="clearLog()">clear log</button>
+    </div>
+    <div id="logList">
+      <div class="log-empty">
+        <div class="log-empty-icon">◈</div>
+        <div>no changes yet</div>
+        <div style="color:var(--text3);font-size:10px;margin-top:4px">set a value to see history here</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let selectedType = 'bool';
+  let boolValue    = true;
+  let logEntries   = [];
+
+  const typeHints = {
+    bool:   'sends "true" or "false"',
+    int:    'integer — e.g. 42',
+    float:  'float — e.g. 3.14',
+    string: 'plain string value',
+    name:   'FName — used as an identifier',
+    vector: 'X Y Z components'
+  };
+
+  function selectType(t) {
+    selectedType = t;
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelector(`.type-btn[data-t="${t}"]`).classList.add('selected');
+    ['bool','int','float','string','name','vector'].forEach(k => {
+      document.getElementById(`input-${k}`).style.display = k === t ? '' : 'none';
+    });
+    document.getElementById('typeHint').textContent = typeHints[t];
+    updatePreview();
+  }
+
+  function selectBool(val) {
+    boolValue = val;
+    document.getElementById('boolTrue').className  = 'bool-opt' + (val  ? ' sel-true'  : '');
+    document.getElementById('boolFalse').className = 'bool-opt' + (!val ? ' sel-false' : '');
+    updatePreview();
+  }
+
+  function buildValue() {
+    switch (selectedType) {
+      case 'bool':   return boolValue ? 'true' : 'false';
+      case 'int':    return String(parseInt(document.getElementById('valInt').value, 10) || 0);
+      case 'float':  return String(parseFloat(document.getElementById('valFloat').value) || 0);
+      case 'string': return document.getElementById('valString').value;
+      case 'name':   return document.getElementById('valName').value;
+      case 'vector': {
+        const x = document.getElementById('valVX').value || '0';
+        const y = document.getElementById('valVY').value || '0';
+        const z = document.getElementById('valVZ').value || '0';
+        return `X=${x} Y=${y} Z=${z}`;
+      }
+    }
+  }
+
+  function updatePreview() {
+    const npc = document.getElementById('fNPC').value.trim() || '‹npc›';
+    const key = document.getElementById('fKey').value.trim() || '‹key›';
+    const val = buildValue();
+    document.getElementById('previewBox').textContent =
+      `NPCName: "${npc}"\nKeyName: "${key}"\nValue:   "${val}"`;
+  }
+
+  // Update preview on any input change
+  document.querySelectorAll('input').forEach(el =>
+    el.addEventListener('input', updatePreview));
+
+  function setStatus(msg, cls) {
+    const bar = document.getElementById('statusBar');
+    bar.className = cls || '';
+    bar.innerHTML = `<span class="ping"></span>&nbsp;${msg}`;
+  }
+
+  function valColorClass(type, val) {
+    if (!val || val === 'null') return 'vc-default';
+    const t = (type || '').toLowerCase();
+    if (t === 'bool')   return val === 'true' ? 'vc-bool-true' : 'vc-bool-false';
+    if (t === 'int')    return 'vc-int';
+    if (t === 'float')  return 'vc-float';
+    if (t === 'string') return 'vc-string';
+    if (t === 'name')   return 'vc-name';
+    if (t === 'vector') return 'vc-vector';
+    return 'vc-default';
+  }
+
+  function esc(s) {
+    return String(s||'')
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addLogEntry(entry) {
+    logEntries.unshift(entry);
+    document.getElementById('logCount').textContent = logEntries.length;
+
+    const list = document.getElementById('logList');
+
+    // Remove empty state if present
+    const empty = list.querySelector('.log-empty');
+    if (empty) empty.remove();
+
+    const now  = new Date();
+    const time = now.toLocaleTimeString('en-GB', { hour12: false });
+
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+
+    if (entry.ok) {
+      const newCls  = valColorClass(entry.type, entry.newVal);
+      const badgeCls = `bc-${entry.type}`;
+      div.innerHTML = `
+        <div class="log-time">${esc(time)}</div>
+        <div class="log-strip ok"></div>
+        <div class="log-body">
+          <div class="log-npc">${esc(entry.npc)}</div>
+          <div class="log-key-row">
+            <span class="log-key">${esc(entry.key)}</span>
+            <span class="log-badge ${badgeCls}">${esc(entry.type)}</span>
+          </div>
+          <div class="log-key-row">
+            <span class="log-val-old">${esc(entry.oldVal)}</span>
+            <span class="log-arrow">→</span>
+            <span class="log-val-new ${newCls}">${esc(entry.newVal)}</span>
+          </div>
+        </div>`;
+    } else {
+      div.innerHTML = `
+        <div class="log-time">${esc(time)}</div>
+        <div class="log-strip err"></div>
+        <div class="log-body">
+          <div class="log-npc">${esc(entry.npc || '—')}</div>
+          <div class="log-key-row">
+            <span class="log-key">${esc(entry.key || '—')}</span>
+          </div>
+          <div class="log-err-msg">${esc(entry.error)}</div>
+        </div>`;
+    }
+
+    list.prepend(div);
+  }
+
+  function clearLog() {
+    logEntries = [];
+    document.getElementById('logCount').textContent = '0';
+    document.getElementById('logList').innerHTML = `
+      <div class="log-empty">
+        <div class="log-empty-icon">◈</div>
+        <div>log cleared</div>
+      </div>`;
+  }
+
+  async function doSet() {
+    const host = document.getElementById('hostInput').value.trim();
+    const mod  = document.getElementById('moduleInput').value.trim();
+    const cls  = document.getElementById('classInput').value.trim();
+    const npc  = document.getElementById('fNPC').value.trim();
+    const key  = document.getElementById('fKey').value.trim();
+    const val  = buildValue();
+    const btn  = document.getElementById('submitBtn');
+
+    if (!npc || !key) {
+      setStatus('npc name and key name are required', 'err');
+      return;
+    }
+
+    btn.disabled = true;
+    setStatus('sending…', 'busy');
+
+    // Step 1: read the current value first so we can log old → new
+    let oldVal = '?';
+    try {
+      const getRes = await fetch(`${host}/remote/object/call`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          objectPath:   `/Script/${mod}.Default__${cls}`,
+          functionName: 'GetAllActiveBlackboardData',
+          parameters: {
+            Filter: { NPCNameSubstring: npc, KeyNameSubstring: key, KeyDataType: '', NPCTag: '', KeyGroup: '' }
+          }
+        })
+      });
+      const getJson = await getRes.json();
+      const getData = JSON.parse(getJson.ReturnValue || '{}');
+      const npcData = (getData.NPCs || []).find(n =>
+        n.NPC.toLowerCase().includes(npc.toLowerCase()) ||
+        n.Controller.toLowerCase().includes(npc.toLowerCase()));
+      if (npcData) {
+        const keyData = (npcData.Blackboard || []).find(k =>
+          k.key.toLowerCase() === key.toLowerCase());
+        if (keyData) oldVal = keyData.value;
+      }
+    } catch(_) { /* old val stays as '?' */ }
+
+    // Step 2: set the value
+    try {
+      const setRes = await fetch(`${host}/remote/object/call`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          objectPath:   `/Script/${mod}.Default__${cls}`,
+          functionName: 'SetBlackboardValue',
+          parameters: {
+            Params: { NPCName: npc, KeyName: key, Value: val }
+          }
+        })
+      });
+
+      const setJson = await setRes.json();
+      const raw = setJson.ReturnValue || '{}';
+      const data = JSON.parse(raw);
+
+      if (data.error) throw new Error(data.error);
+      if (!setRes.ok)  throw new Error(`HTTP ${setRes.status}`);
+
+      setStatus(`set — ${npc} · ${key} = ${val}`, 'ok');
+      addLogEntry({ ok: true, npc, key, type: selectedType, oldVal, newVal: val });
+    } catch(e) {
+      setStatus(e.message, 'err');
+      addLogEntry({ ok: false, npc, key, error: e.message });
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // Enter on NPC/key inputs submits
+  ['fNPC','fKey'].forEach(id =>
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') doSet();
+    }));
+
+  updatePreview();
+</script>
+</body>
+</html>

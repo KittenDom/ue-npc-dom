@@ -5,6 +5,8 @@
 .idea/
 *.DotSettings.user
 
+# UE5 Local Automation
+ArchivedBuilds/*
 
 # Compiled Object files
 *.slo

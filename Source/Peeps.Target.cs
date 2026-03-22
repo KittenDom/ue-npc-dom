@@ -29,6 +29,8 @@ public class PeepsTarget : TargetRules
 			"KingdomAdminUI",
 			"Equipment",
 			"Animal",
+			"Commander",
+			"Fishing",
 		});
 	}
 }
