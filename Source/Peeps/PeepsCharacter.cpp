@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "PeepsCharacter.h"
+
+#include "AbilitySystemComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -11,6 +13,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "GI_PlayerInteractionManager.h"
 #include "InputActionValue.h"
+#include "TC_FishingComponent.h"
 #include "Peeps.h"
 
 APeepsCharacter::APeepsCharacter()
@@ -59,6 +62,10 @@ APeepsCharacter::APeepsCharacter()
 
 	interactionManager = CreateDefaultSubobject<UGI_PlayerInteractionManager>("InteractionManager");
 	interactionManager->SetupAttachment(RootComponent);
+
+	AbilitySystemComponent = CreateDefaultSubobject<UAbilitySystemComponent>("ASC");
+	FishingComponent = CreateDefaultSubobject<UTC_FishingComponent>("FishingComponent");
+
 }
 
 void APeepsCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
