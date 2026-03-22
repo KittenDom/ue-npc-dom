@@ -12,11 +12,9 @@ struct FBTPlayMontageMemory
 	GENERATED_BODY()
 
 public:
-	FOnMontageEnded OnMontageEndedHandle;
-	FOnMontageEnded OnMontageBlendOutHandle;
-
+	TWeakObjectPtr<UAnimInstance> AnimInstance;
+	TWeakObjectPtr<UAnimMontage> ActiveMontage;
 	TWeakObjectPtr<UBehaviorTreeComponent> OwnerComp;
-
 	bool bTaskFinished = false;
 };
 
@@ -35,7 +33,7 @@ protected:
 	virtual uint16 GetInstanceMemorySize() const override { return sizeof(FBTPlayMontageMemory); }
 
 private:
-	void HandleMontageEnded(UAnimMontage* Montage, bool bInterrupted, TWeakObjectPtr<UBehaviorTreeComponent> WeakOwner, uint8* NodeMemory);
+	void HandleMontageEnded(UAnimMontage* Montage, bool bInterrupted, TWeakObjectPtr<UBehaviorTreeComponent> weakOwner, uint8* nodeMemory) const;
 
 private:
 	// The montage to play — assign in BT editor

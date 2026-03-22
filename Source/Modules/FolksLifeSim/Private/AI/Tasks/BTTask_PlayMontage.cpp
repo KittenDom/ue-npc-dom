@@ -20,7 +20,7 @@ EBTNodeResult::Type UBTTask_PlayMontage::ExecuteTask(UBehaviorTreeComponent& Own
 		return EBTNodeResult::Failed;
 	}
 
-	ACharacter* Character = Cast<ACharacter>(aic->GetPawn());
+	const ACharacter* Character = Cast<ACharacter>(aic->GetPawn());
 	if (!Character)
 	{
 		return EBTNodeResult::Failed;
@@ -37,13 +37,13 @@ EBTNodeResult::Type UBTTask_PlayMontage::ExecuteTask(UBehaviorTreeComponent& Own
 		return EBTNodeResult::Failed;
 	}
 
-	// Initialize node memory for this instance
 	FBTPlayMontageMemory* memory = CastInstanceNodeMemory<FBTPlayMontageMemory>(NodeMemory);
 	*memory = FBTPlayMontageMemory();
+	memory->AnimInstance = animInstance;
+	memory->ActiveMontage = MontageToPlay;
 	memory->OwnerComp = &OwnerComp;
 	memory->bTaskFinished = false;
 
-	// Play the montage
 	const float duration = animInstance->Montage_Play(MontageToPlay, PlayRate);
 	if (duration <= 0.f)
 	{
@@ -57,19 +57,32 @@ EBTNodeResult::Type UBTTask_PlayMontage::ExecuteTask(UBehaviorTreeComponent& Own
 	}
 
 	FOnMontageEnded endDelegate;
-	endDelegate.BindUObject(this, &UBTTask_PlayMontage::HandleMontageEnded, TWeakObjectPtr<UBehaviorTreeComponent>(&OwnerComp), NodeMemory);
+	// endDelegate.BindUObject(this, &ThisClass::HandleMontageEnded, TWeakObjectPtr<UBehaviorTreeComponent>(&OwnerComp), NodeMemory);
+	endDelegate.BindLambda([this, NodeMemory, WeakOwner = TWeakObjectPtr<UBehaviorTreeComponent>(&OwnerComp)](UAnimMontage* Montage, bool bInterrupted)
+	{
+		FBTPlayMontageMemory* memory = CastInstanceNodeMemory<FBTPlayMontageMemory>(NodeMemory);
+		if (!memory || memory->bTaskFinished)
+		{
+			return;
+		}
+
+		memory->bTaskFinished = true; // Check owner validity AFTER marking finished -> so we never double-call regardless of path
+
+		if (!WeakOwner.IsValid())
+		{
+			return; // owner gone — safe to abandon
+		}
+
+		FinishLatentTask(*WeakOwner.Get(), (bInterrupted && bFailOnInterrupt) ? EBTNodeResult::Failed : EBTNodeResult::Succeeded);
+	});
 
 	if (bFinishOnBlendOut)
 	{
-		// memory->OnMontageBlendOutHandle = animInstance->Montage_SetBlendingOutDelegate(EndDelegate, MontageToPlay);
 		animInstance->Montage_SetBlendingOutDelegate(endDelegate, MontageToPlay);
-		memory->OnMontageBlendOutHandle = endDelegate;
 	}
 	else
 	{
-		// memory->OnMontageEndedHandle = animInstance->Montage_SetEndDelegate(EndDelegate, MontageToPlay);
 		animInstance->Montage_SetEndDelegate(endDelegate, MontageToPlay);
-		memory->OnMontageEndedHandle = endDelegate;
 	}
 
 	return EBTNodeResult::InProgress;
@@ -77,33 +90,21 @@ EBTNodeResult::Type UBTTask_PlayMontage::ExecuteTask(UBehaviorTreeComponent& Own
 
 void UBTTask_PlayMontage::OnTaskFinished(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, EBTNodeResult::Type TaskResult)
 {
-	const AAIController* aic = OwnerComp.GetAIOwner();
-	if (!aic)
-	{
-		return;
-	}
-
-	const ACharacter* character = Cast<ACharacter>(aic->GetPawn());
-	if (!character)
-	{
-		return;
-	}
-
-	UAnimInstance* animInstance = character->GetMesh() ? character->GetMesh()->GetAnimInstance() : nullptr;
-	if (!animInstance)
-	{
-		return;
-	}
-
 	if (FBTPlayMontageMemory* memory = CastInstanceNodeMemory<FBTPlayMontageMemory>(NodeMemory))
 	{
 		memory->bTaskFinished = true;
-	}
+		if (memory->AnimInstance.IsValid() && memory->ActiveMontage.IsValid())
+		{
+			UAnimInstance* animInstance = memory->AnimInstance.Get();
+			if (animInstance->Montage_IsPlaying(memory->ActiveMontage.Get()))
+			{
+				animInstance->Montage_Stop(0.25f, memory->ActiveMontage.Get());
+			}
 
-	// Only stop if the montage is still playing — avoid stomping another montage
-	if (MontageToPlay && animInstance->Montage_IsPlaying(MontageToPlay))
-	{
-		animInstance->Montage_Stop(0.25f, MontageToPlay);
+			FOnMontageEnded emptyDelegate;
+			animInstance->Montage_SetBlendingOutDelegate(emptyDelegate, memory->ActiveMontage.Get());
+			animInstance->Montage_SetEndDelegate(emptyDelegate, memory->ActiveMontage.Get());
+		}
 	}
 }
 
@@ -117,21 +118,19 @@ FString UBTTask_PlayMontage::GetStaticDescription() const
 		bFailOnInterrupt ? TEXT("yes") : TEXT("no"));
 }
 
-void UBTTask_PlayMontage::HandleMontageEnded(UAnimMontage* Montage, bool bInterrupted, TWeakObjectPtr<UBehaviorTreeComponent> WeakOwner, uint8* NodeMemory)
+void UBTTask_PlayMontage::HandleMontageEnded(UAnimMontage* Montage, bool bInterrupted, TWeakObjectPtr<UBehaviorTreeComponent> weakOwner, uint8* nodeMemory) const
 {
-	if (!WeakOwner.IsValid())
+	if (!weakOwner.IsValid())
 	{
 		return;
 	}
 
-	FBTPlayMontageMemory* memory = reinterpret_cast<FBTPlayMontageMemory*>(NodeMemory);
+	FBTPlayMontageMemory* memory = reinterpret_cast<FBTPlayMontageMemory*>(nodeMemory);
 	if (!memory || memory->bTaskFinished)
 	{
 		return;
 	}
 
 	memory->bTaskFinished = true;
-	const EBTNodeResult::Type Result = (bInterrupted && bFailOnInterrupt) ? EBTNodeResult::Failed : EBTNodeResult::Succeeded;
-
-	FinishLatentTask(*WeakOwner.Get(), Result);
+	FinishLatentTask(*weakOwner.Get(), (bInterrupted && bFailOnInterrupt) ? EBTNodeResult::Failed : EBTNodeResult::Succeeded);
 }
